@@ -234,3 +234,88 @@
 البدء في **المرحلة د: واجهة شركة الأدوية (Web)** — لإضافة `IsScheduled` و `AnchorDataEntryID` ورفع ملفات PDF، ثم **المرحلة هـ: واجهة المريض (عرض PDF)**.
 
 ---
+## 📋 ملحق: خطة المهمة القادمة — Content Hub & Scheduling UI
+
+### 1. الهدف الاستراتيجي (Strategic Goal)
+تحويل "المحتوى التعليمي والتذكيرات" من ميزة مدمجة داخل وحدة PSP إلى **ميزة عامة (Feature)** تظهر في القائمة الديناميكية (Dynamic Menu)، ويمكن ربطها بأي وحدة أعمال (PSP, B2B, B2C, ClinicOS) عبر "حملة" (SourceEntityID + ModuleTypeID)، مع واجهة مستخدم موحدة (Content Hub) لإدارة المحتوى وجدولته. (متوافق مع `03-dynamic-menus.md` §0.2 و `06-points.md` §0.1).
+
+### 2. الوضع الحالي (Current State — ما تم إنجازه)
+#### ✅ Backend (مكتمل ومختبر):
+- **الكيانات:** `PSPProgramLink` (بعد إضافة حقول الجدولة: `IsScheduled`, `TriggerType`, `FrequencyDays`, `StartAfterDays`, `AnchorDataEntryID`, `LinkedMedicationID`, `LinkedTestID`, `DaysBeforeEvent`).
+- **الـ Migration:** `FixAnchorDataKeyToAnchorDataEntryID` (تم تطبيقه).
+- **محرك التذكيرات:** `SubmitRequiredDataHandler.GenerateRemindersForScheduledContentAsync` (Time-Based فقط حالياً).
+- **الـ Job:** `EducationalReminderJob` (Hangfire) — جاهز للتسجيل.
+- **الـ Interface:** `INotificationService` (يوفر `SendToUserWithDataAsync`).
+
+#### 🟡 Frontend (جزئي):
+- واجهة `PatientRequiredDataEntryView.razor` (مكتملة).
+- واجهة `PspEntry.razor` (توجه إلى صفحة البيانات).
+- **لا توجد واجهة لإدارة المحتوى من جهة الشركة.**
+
+### 3. المطلوب (Requirements — ما يجب إنجازه)
+#### أ. واجهة إدارة المحتوى (Content Hub) — في `Rubikcare.Web`
+- **صفحة جديدة:** `ContentHub.razor` (أو `PSPProgramLinks.razor` مؤقتاً).
+- **تظهر في:** القائمة الديناميكية لشركة الأدوية (مثل `LoyaltyHub.razor`).
+- **الوظائف:**
+  1. عرض قائمة المحتوى الحالي (من `PSPProgramLink`) مع فلاتر (البرنامج، نوع المحتوى).
+  2. زر "إضافة محتوى جديد" يفتح Modal أو صفحة فرعية.
+  3. في النموذج:
+     - **وحدة الأعمال (Module):** Dropdown (PSP, B2B, ClinicOS) — حالياً PSP فقط.
+     - **الحملة (Campaign):** Dropdown ديناميكي (PSPPrograms).
+     - **عنوان المحتوى (Title).**
+     - **رابط الملف (Url)** — أو رفع ملف PDF (في `wwwroot/uploads`).
+     - **الجمهور المستهدف (TargetAudience):** Patient, Doctor, Pharmacist, All.
+     - **Checkbox:** "تفعيل التذكير (IsScheduled)".
+     - **إذا مُفعل:** تظهر حقول إضافية (TriggerType, AnchorDataEntryID, StartAfterDays).
+  4. زر "حفظ" يستدعي API.
+
+#### ب. الـ Backend المطلوب:
+- **تعديل `PSPProgramLinksController`** (أو إنشاء `ContentController`):
+  - `GET /api/psp/programs/{programId}/links` (موجود — يحتاج فلترة).
+  - `POST /api/psp/programs/{programId}/links` (يحتاج تحديث لاستقبال الحقول الجديدة).
+- **إضافة Endpoint لرفع الملفات:** `POST /api/content/upload` (اختياري — يمكن استخدام `wwwroot/uploads` الحالي).
+
+#### ج. واجهة المريض (عرض PDF) — في `Shared.UI` + `MAUI`
+- **صفحة `PregnancyWeekContentPage.razor`** — تعرض ملف PDF (عبر `<iframe>` أو رابط تحميل).
+- **ربط `ActionUrl`** في الإشعار بهذه الصفحة (عند الضغط على الإشعار).
+- **اختبار E2E:** إشعار → ضغط → فتح PDF.
+
+### 4. خطة التنفيذ (Implementation Plan)
+| الخطوة | المهمة | المخرج | الاعتماد |
+|---|---|---|---|
+| **1** | فحص `MenuItems` / `SystemMenus` (لإضافة `CONTENT_HUB` كـ `MenuItem`) | فهم كيفية إضافة عنصر جديد | — |
+| **2** | إنشاء `ContentHub.razor` (صفحة عرض المحتوى) | واجهة ويب | 1 |
+| **3** | تعديل `PSPProgramLinksController` (أو `ContentController`) لاستقبال الحقول الجديدة | API جاهز | 2 |
+| **4** | إنشاء `ContentForm.razor` (Modal لإضافة/تعديل المحتوى) | واجهة ويب | 3 |
+| **5** | ربط `ContentHub` بالـ API (GET/POST) | ربط كامل | 4 |
+| **6** | إنشاء `PregnancyWeekContentPage.razor` (لعرض PDF) | واجهة مريض | 5 |
+| **7** | تسجيل `EducationalReminderJob` في `Program.cs` | Hangfire | 6 |
+| **8** | اختبار E2E كامل | تأكيد | 7 |
+
+### 5. الاعتمادات (Dependencies)
+- `MenuItems` / `SystemMenus` (لإضافة `CONTENT_HUB`).
+- `PSPProgramLinksController` (أو `ContentController`).
+- `wwwroot/uploads` (لتخزين ملفات PDF).
+- `INotificationService` (موجود).
+
+### 6. المخاطر (Risks)
+- **خطر 1:** تعديل `PSPProgramLink` بشكل كبير قد يؤثر على الاستعلامات الحالية. (التخفيف: إبقاء الحقول الجديدة `nullable`).
+- **خطر 2:** رفع ملفات PDF قد يحتاج مساحة تخزين كبيرة. (التخفيف: وضع حد أقصى للحجم).
+- **خطر 3:** ربط الإشعارات بالصفحات في MAUI يحتاج اختباراً دقيقاً. (التخفيف: اختبار E2E قبل التسليم).
+
+### 7. الملفات المتوقعة (Expected Files)
+- `Rubikcare.Web/Components/Pages/Content/ContentHub.razor`
+- `Rubikcare.Web/Components/Pages/Content/ContentForm.razor` (أو Modal)
+- `Shared.UI/Components/Content/PregnancyWeekContentPage.razor`
+- `Api.Web/Controllers/PSP/PSPProgramLinksController.cs` (أو `ContentController.cs`)
+- `Infrastructure/Jobs/Notification/EducationalReminderJob.cs` (موجود — يحتاج تسجيل).
+
+### 8. معايير القبول (Acceptance Criteria)
+- [ ] شركة الأدوية تفتح `ContentHub` من القائمة الديناميكية.
+- [ ] يمكنها إضافة محتوى جديد (مع `IsScheduled` و `AnchorDataEntryID`).
+- [ ] المريضة تدخل "تاريخ آخر دورة" في `PatientRequiredDataEntryPage`.
+- [ ] النظام ينشئ `PSPReminder` (Educational) في قاعدة البيانات.
+- [ ] `EducationalReminderJob` يرسل إشعاراً للمريضة.
+- [ ] المريضة تضغط الإشعار → يفتح ملف PDF.
+
+---
