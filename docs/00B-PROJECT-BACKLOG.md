@@ -3,9 +3,8 @@
 
 **الاسم:** PROJECT-BACKLOG — سجل التطوير الحي 
 
-**الإصدار:** 8.0 (Realigned Edition — Sprint Plan v8.0) 
-
-**آخر تحديث:** 25 نوفمبر 2026 
+الإصدار: 8.1 (Clinic Flow & Educational Reminders Edition)
+آخر تحديث: 28 نوفمبر 2026
 
 **Sprint الحالي:** S09 — Notification Hub — Phase 2 (25 نوفمبر — 10 ديسمبر 2026) 
 **الحالة:** 🟢 حي — يُحدَّث كل جلسة 
@@ -143,7 +142,20 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 - **المتبقي:** 25 SP (S6-P1-3, P2, P3, BLOCK-1 → S12؛ NH-1→NH-20 → S09).
 
 ---
+### S08.1 — Clinic Flow + Educational Reminders (27-28 نوفمبر 2026) — ✅ مُغلق
 
+- **الهدف:** إكمال تدفق زيارة العيادة عبر QR، إصلاح مشاكل MAUI (الصفحة البيضاء، 401)، إضافة عداد الزيارات، وتأسيس محرك التذكيرات التعليمية.
+- **SP:** ~30 مخطط / ~30 فعلي.
+- **المخرجات الرئيسية:**
+  - إصلاح `ClinicVisitConfirmPage` (الصفحة البيضاء) باستخدام النمط الذهبي.
+  - إصلاح 401 في `ConfirmVisit` (استخدام `userProfileId`).
+  - تطبيق قاعدة 7 أيام بين الزيارات.
+  - إضافة `VisitsCount` لكارت المريض.
+  - إنشاء `PatientRequiredDataEntryView.razor` وربطها بتدفق `PspEntry`.
+  - تأسيس `PSPProgramLink` Scheduling Fields + `AnchorDataEntryID`.
+  - إنشاء `EducationalReminderJob` (Hangfire).
+  - تحديث `SubmitRequiredDataHandler` لتوليد التذكيرات.
+  - 
 ## 🟢 §3: Sprint Current — S09 (Notification Hub — Phase 2)
 
 ### 3.1 الهدف
