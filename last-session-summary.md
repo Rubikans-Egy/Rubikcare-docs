@@ -1,7 +1,7 @@
 # 📊 ملخص الجلسة — [التاريخ: 28 نوفمبر 2026]
 
 ## 🎯 هدف الجلسة
-استكمال تدفق "تسجيل زيارة العيادة عبر QR" من البداية للنهاية، وإصلاح المشاكل التقنية التي ظهرت أثناء الاختبار (الصفحة البيضاء، 401 Unauthorized، تسجيل الزيارات المتتالية، ظهور المرضى في القائمة)، ثم توثيق النتائج.
+استكمال تدفق "تسجيل زيارة العيادة عبر QR" من البداية للنهاية، وإصلاح المشاكل التقنية التي ظهرت أثناء الاختبار، وتأسيس محرك التذكيرات التعليمية (Educational Reminders Engine) المبني على البيانات المرنة للمريض، ثم توثيق النتائج.
 
 ---
 
@@ -10,7 +10,7 @@
 ### 1️⃣ إصلاح مشكلة "الصفحة البيضاء" في `ClinicVisitConfirmPage`
 **الأعراض:** صفحة بيضاء فارغة عند مسح QR لزيارة العيادة.
 **السبب الجذري:**
-- `ClinicVisitConfirmView.razor` كان يعتمد على `@inject IApiService`، بينما الحاوية `ClinicVisitConfirmPage.xaml.cs` كانت تمرر `ApiService` كـ `Parameter` — وهذا تناقض يسبب استثناءً صامتاً في `BlazorWebView`.
+- `ClinicVisitConfirmView.razor` كان يعتمد على `@inject IApiService`، بينما الحاوية كانت تمرر `ApiService` كـ `Parameter` — وهذا تناقض يسبب استثناءً صامتاً في `BlazorWebView`.
 - الحاوية كانت تستخدم `[QueryProperty]` بدلاً من `IQueryAttributable`، مما قد يؤدي لاستدعاء `LoadBlazorComponent()` قبل اكتمال التهيئة.
 
 **الحل المطبق (مطابق للنمط الناجح `EnrollClinicReferralFlow`):**
@@ -45,9 +45,9 @@
 
 **التعديلات:**
 - `ClinicPatientDto.cs`: إضافة حقل `public int VisitsCount { get; set; }`.
-- `GetClinicPatientsHandler.cs`: إضافة استعلام `GroupBy` على `ClinicVisits` لجلب عدد الزيارات لكل مريض (بناءً على `PatientProfileID` و `ClinicID`).
+- `GetClinicPatientsHandler.cs`: إضافة استعلام `GroupBy` على `ClinicVisits` لجلب عدد الزيارات لكل مريض.
 - `ClinicPatientsList.razor`: إضافة سطر لعرض 🗓️ `@patient.VisitsCount` بجانب 💊 `TotalDispensations`.
-- إضافة مفتاح الترجمة `CLINIC_PATIENTS.VISITS` (عربي: "زيارات" / إنجليزي: "Visits") في جدول `Resources` (Module: `CLINIC_PATIENTS`, ResourceType: `Label`).
+- إضافة مفتاح الترجمة `CLINIC_PATIENTS.VISITS` (عربي: "زيارات" / إنجليزي: "Visits") في جدول `Resources`.
 
 **الملفات المتأثرة:**
 - `Application/DTOs/Clinic/ClinicPatientDto.cs`
@@ -96,9 +96,64 @@
 
 ---
 
+### 7️⃣ نموذج البيانات المرنة (PatientRequiredDataEntry) — مكتمل
+**الهدف:** عرض نموذج للمريض لملء البيانات المطلوبة من شركة الأدوية (مثل: أسبوع الحمل، السن).
+
+**ما تم إنجازه:**
+- **الواجهة (Shared.UI):** إنشاء `PatientRequiredDataEntryView.razor` (يعتمد على `IApiService` كـ `Parameter` — النمط الذهبي).
+- **الحاوية (MAUI):** إنشاء `PatientRequiredDataEntryPage.xaml` + `.xaml.cs` (باستخدام `IQueryAttributable`).
+- **الربط:** تعديل `PspEntry.razor` لتوجيه المريض إلى صفحة البيانات إذا كان `RequiresDataEntry = true`.
+- **تعديل الـ Backend:**
+  - إضافة `NewParticipationId` و `RequiresDataEntry` إلى `PspEntryResponse`.
+  - إضافة `ICheckRequiresDataEntryHandler` (في Infrastructure) للتحقق من وجود بيانات مطلوبة.
+  - تعديل `PspController.Entry.cs` لاستخدام الـ Handler الجديد.
+- **تعديل DTOs:** تحديث `VerifyCodeResponse` و `PspUiService` لدعم الحقلين الجديدين.
+
+**الملفات المتأثرة:**
+- `Shared.UI/Components/PSP/PatientRequiredDataEntryView.razor`
+- `Mobile/Features/PSP/Patient/Views/PatientRequiredDataEntryPage.xaml` + `.xaml.cs`
+- `Shared.UI/Components/PSP/PspEntry.razor`
+- `Api.Web/Controllers/PSP/PspController.Entry.cs`
+- `Application/DTOs/PSP/PspEntryResponse.cs`
+- `Application/UseCases/PSP/PatientDataEntries/ICheckRequiresDataEntryHandler.cs` + `CheckRequiresDataEntryHandler.cs`
+- `Shared.UI/Models/VerifyCodeResponse.cs`
+- `Mobile/Services/PspUiService.cs`
+
+---
+
+### 8️⃣ تأسيس محرك التذكيرات التعليمية (Educational Reminders Engine)
+**الهدف:** إرسال تذكيرات تلقائية للمريض بالمحتوى التعليمي (ملفات PDF) في بداية كل أسبوع حمل، بناءً على البيانات التي أدخلها.
+
+**القرارات المعمارية:**
+- استخدام `PSPProgramLink` (الموجود) لتخزين المحتوى التعليمي (بدلاً من جدول جديد).
+- إضافة حقول جدولة إلى `PSPProgramLink`:
+  - `IsScheduled`: هل هذا المحتوى مجدول؟
+  - `TriggerType`: نوع المشغّل (1=Time-Based, 2=Medication, 3=Test, 4=Clinical-Event).
+  - `FrequencyDays`: كل كام يوم.
+  - `StartAfterDays`: يبدأ بعد كام يوم.
+  - `AnchorDataEntryID`: ربط بـ `PSPRequiredDataEntry` (للتاريخ المرجعي — FK قوي).
+  - `LinkedMedicationID`, `LinkedTestID`, `DaysBeforeEvent` (للمستقبل).
+- **الـ Migration:** `FixAnchorDataKeyToAnchorDataEntryID` (تحويل `AnchorDataKey` من string إلى int?).
+
+**ما تم إنجازه:**
+- **الكيان:** تعديل `PSPProgramLink.cs` (إضافة الحقول + Navigation Property).
+- **المحرك (Handler):** تعديل `SubmitRequiredDataHandler.cs` لإضافة دالة `GenerateRemindersForScheduledContentAsync` التي:
+  - تقرأ التاريخ المرجعي من `PSPPatientDataEntry`.
+  - تحسب `triggerDate` (تاريخ + `StartAfterDays`).
+  - تنشئ `PSPReminder` (ReminderType=6، Educational) مع Idempotency check.
+- **الـ Job:** إنشاء `EducationalReminderJob.cs` (Hangfire) لإرسال الإشعارات عبر `INotificationService.SendToUserWithDataAsync` مع `ActionUrl = link.Url`.
+
+**الملفات المتأثرة:**
+- `Domain/Entities/PSP/PSPProgramLink.cs`
+- `Infrastructure/UseCases/PSP/PatientDataEntries/SubmitRequiredDataHandler.cs`
+- `Infrastructure/Jobs/Notification/EducationalReminderJob.cs`
+- `Infrastructure/Migrations/[Timestamp]_FixAnchorDataKeyToAnchorDataEntryID.cs`
+
+---
+
 ## 📋 المهام المتبقية (بالترتيب)
 
-### 🟡 المرحلة أ: استكمال دورة الزيارة (مكتملة ✅)
+### 🟢 المرحلة أ: استكمال دورة الزيارة (مكتملة ✅)
 - [x] إصلاح الصفحة البيضاء.
 - [x] إصلاح 401 Unauthorized.
 - [x] إضافة VisitsCount للكارت.
@@ -106,37 +161,44 @@
 - [x] إظهار رسالة الفشل.
 - [x] إصلاح ظهور المرضى في القائمة.
 
-### 🔴 المرحلة ب: البيانات المرنة (PatientRequiredDataEntry) — لم تبدأ
-**الهدف:** نموذج يعرض للمريض البيانات المطلوبة من شركة الأدوية عند التسجيل في برنامج دعم (مثل: أسبوع الحمل، السن، عدد مرات الحمل السابق، هل سبق الإجهاض).
+### 🟢 المرحلة ب: البيانات المرنة (PatientRequiredDataEntry) — مكتملة ✅
+- [x] إنشاء `PatientRequiredDataEntryView.razor`.
+- [x] إنشاء `PatientRequiredDataEntryPage.xaml` (MAUI).
+- [x] تعديل `PspEntry.razor` للتوجيه.
+- [x] إضافة `RequiresDataEntry` في `PspEntryResponse`.
+- [x] اختبار E2E.
 
-**ما تم إنجازه في الـ Backend (من الجلسة السابقة):**
-- `GetRequiredDataQuery` + Handler: جلب البيانات المطلوبة + القيم الحالية.
-- `SubmitRequiredDataCommand` + Handler: Upsert + تحقق (IsMandatory, Min/Max).
-- `PSPPatientDataController`: `GET/POST api/psp/patient/{participationId}/required-data`.
+### 🟢 المرحلة ج: محرك التذكيرات التعليمية (Backend) — مكتمل ✅
+- [x] تعديل `PSPProgramLink` (Scheduling Fields).
+- [x] Migration `FixAnchorDataKeyToAnchorDataEntryID`.
+- [x] تعديل `SubmitRequiredDataHandler` (توليد التذكيرات).
+- [x] إنشاء `EducationalReminderJob`.
 
-**المطلوب في الـ Frontend:**
+### 🔴 المرحلة د: واجهة شركة الأدوية (Web) — لم تبدأ
+**الهدف:** تمكين شركة الأدوية من رفع ملفات PDF وتحديد `IsScheduled` و `AnchorDataEntryID`.
+
 | # | المهمة | المخرج | الاعتماد |
 |---|---|---|---|
-| B1 | إنشاء `PatientRequiredDataEntryPage.razor` في Shared.UI (باستخدام `IApiService` كـ Parameter — النمط الناجح). | مكون Blazor | Backend جاهز |
-| B2 | إنشاء صفحة MAUI `PatientRequiredDataEntryPage.xaml` (IQueryAttributable + RootComponents.Add). | حاوية MAUI | B1 |
-| B3 | تعديل `Join.razor` أو `PspEntry.razor` لتوجيه المريض إلى هذه الصفحة بعد نجاح الاشتراك (إذا كان البرنامج يحتوي على بيانات مطلوبة). | ربط التدفق | B2 |
-| B4 | إضافة `RequiresDataEntry` في استجابة `POST /api/psp/entry` (يُرجع `true` إذا كان البرنامج يحتوي على `PSPRequiredDataEntry`). | تعديل API | — |
-| B5 | اختبار E2E: اشتراك → توجيه → ملء البيانات → حفظها في `PSPPatientDataEntries`. | تأكيد | B1-B4 |
+| D1 | إنشاء `PSPProgramLinksTab.razor` (أو تعديل `PSPStep_Links.razor`) لإضافة حقول الجدولة. | واجهة ويب | Backend جاهز |
+| D2 | تعديل Endpoint `POST /api/psp/programs/{programId}/links` لاستقبال الحقول الجديدة. | API | D1 |
+| D3 | إضافة منطق رفع ملفات PDF (في `wwwroot/uploads`). | Endpoint + UI | — |
+| D4 | اختبار E2E: شركة ترفع ملفاً → مريضة تدخل بياناتها → التحقق من إنشاء `PSPReminder`. | تأكيد | D1-D3 |
 
-### 🟠 المرحلة ج: الإشعارات الأسبوعية (اختياري — مؤجلة)
+### 🟠 المرحلة هـ: واجهة المريض (عرض PDF) — لم تبدأ
 | # | المهمة | المخرج |
 |---|---|---|
-| C1 | `GetPregnancyWeekQuery` (يقرأ `PSPPatientDataEntry` حيث `RequiredDataEntryID = "أسبوع الحمل"`). | API جاهز |
-| C2 | تحليل `PSPReminders.ReminderType = 1` — هل يصلح للإشعارات الأسبوعية؟ | قرار |
-| C3 | محرك الإشعارات الأسبوعية (Background Job). | مؤجل |
+| E1 | إنشاء `PregnancyWeekContentPage.razor` (لعرض ملف PDF). | مكون Blazor |
+| E2 | ربط `ActionUrl` في الإشعار بالصفحة. | ربط |
+| E3 | اختبار E2E: إشعار → ضغط → فتح PDF. | تأكيد |
 
-### 🔵 المرحلة د: تنظيف وتوثيق نهائي
+### 🔵 المرحلة و: توثيق وتنظيف نهائي
 | # | المهمة | الحالة |
 |---|---|---|
-| D1 | تحديث `docs/05-psp-system.md` (قسم "Clinic Reports + Patient Data Entries + Visits"). | ⏳ |
-| D2 | تحديث `docs/13-maui-development-guide.md` (قسم "حل مشكلة الصفحة البيضاء"). | ⏳ |
-| D3 | تحديث `23-TECHNICAL_DEBT.md` (إزالة "POST api/psp/entry لا يربط الدعوة"). | ⏳ |
-| D4 | Commit نهائي للجلسة. | ⏳ |
+| F1 | تحديث `docs/00B-PROJECT-BACKLOG.md` (S08.1 + Gaps). | ⏳ |
+| F2 | تحديث `docs/13-maui-development-guide.md` (النمط الذهبي). | ✅ مكتمل |
+| F3 | تحديث `docs/05-psp-system.md` (Educational Reminders Engine). | ⏳ |
+| F4 | تحديث `last-session-summary.md` (هذا الملف). | ✅ مكتمل |
+| F5 | Commit نهائي للجلسة. | ⏳ |
 
 ---
 
@@ -145,13 +207,15 @@
 | الملف | الغرض | ملاحظة |
 |---|---|---|
 | `ClinicVisitConfirmView.razor` | واجهة تأكيد الزيارة | يعتمد على `[Parameter]` IApiService |
-| `ClinicVisitConfirmPage.xaml.cs` | حاوية MAUI | `IQueryAttributable` |
 | `ClinicVisitsController.cs` | Endpoint التأكيد | يبحث عن `userProfileId` |
 | `ConfirmVisitByPatientHandler.cs` | منطق التأكيد | قاعدة 7 أيام |
 | `ClinicPatientDto.cs` | DTO | يحتوي على `VisitsCount` |
 | `GetClinicPatientsHandler.cs` | استعلام القائمة | بدون شرط `InvitationMethod` |
-| `ClinicPatientsList.razor` | قائمة المرضى | يعرض VisitsCount |
-| جدول `Resources` | التراجم | `CLINIC_PATIENTS.VISITS` |
+| `PatientRequiredDataEntryView.razor` | واجهة البيانات المرنة | النمط الذهبي |
+| `PspEntry.razor` | توجيه بعد الاشتراك | يدعم `RequiresDataEntry` |
+| `PSPProgramLink.cs` | المحتوى التعليمي | يحتوي على حقول الجدولة |
+| `SubmitRequiredDataHandler.cs` | محرك التذكيرات | Time-Based (حالياً) |
+| `EducationalReminderJob.cs` | Job الإشعارات | Hangfire |
 
 ---
 
@@ -161,10 +225,12 @@
 3. **`ClaimTypes.NameIdentifier` ≠ `UserProfileID`:** في نظام RubikCare، `NameIdentifier` هو `AspNetUserID` (GUID)، و`UserProfileID` (int) في claim منفصل اسمه `userProfileId`.
 4. **أخطاء 401 من الـ Controller:** قد تأتي الرسالة العربية من داخل الـ Controller (وليس من `[Authorize]`) — راجع الـ claims دائماً.
 5. **استعلامات القوائم:** لا تقيدها بشروط `InvitationMethod` الصارمة — استخدم معايير الربط الأساسية (مثل `InvitedByOrganizationID`).
+6. **فصل التذكيرات عن الإشعارات:** نظام التذكيرات (`PSPReminders`) هو "المُخطِّط"، ونظام الإشعارات (`INotificationService`) هو "المُرسِل". لا تخلط بينهما.
+7. **محرك التذكيرات (MVP):** بدأنا بـ `TriggerType = 1` (Time-Based) فقط، مع ترك الحقول الأخرى (`LinkedMedicationID`, `LinkedTestID`) جاهزة للتوسع المستقبلي.
 
 ---
 
 ## ⏭️ الخطوة التالية
-البدء في المرحلة ب: إنشاء `PatientRequiredDataEntryPage.razor` (Frontend) — بعد تأكيد أن الـ Backend جاهز.
+البدء في **المرحلة د: واجهة شركة الأدوية (Web)** — لإضافة `IsScheduled` و `AnchorDataEntryID` ورفع ملفات PDF، ثم **المرحلة هـ: واجهة المريض (عرض PDF)**.
 
 ---
