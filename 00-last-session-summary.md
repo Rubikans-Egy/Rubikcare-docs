@@ -368,3 +368,75 @@
 
 ==========
 
+## صفحة دليل الأدوية تفتح بدون أدوية
+وتم تسجيل اللوج الذي يظهر 
+📐 [SafeArea] WebView padding: top=0.0dp, bottom=48.0dp
+🔑 DefaultHeader set: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+📤 Request Body: {"invitationCode":""}
+📡 POST: http://192.168.1.30:5235/api/psp/entry
+🔑 DefaultHeader set: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+📤 Request Body: {"invitationCode":""}
+📡 POST: http://192.168.1.30:5235/api/psp/entry
+🔵 [GetUserActivePrograms] START for userId: 24
+Microsoft.AspNetCore.Components.WebView.Maui.BlazorWebViewHandler: Debug: Intercepting request for https://0.0.0.1/_content/
+🔵 [GetUserActivePrograms] START for userId: 24
+Microsoft.AspNetCore.Components.WebView.Maui.BlazorWebViewHandler: Debug: Intercepting request for https://0.0.0.1/_content/
+🔵 [GetUserActivePrograms] Found 3 patients
+🔵 [GetUserActivePrograms] Patient ID: 17, ParticipationID: 3
+✅ [GetUserActivePrograms] Latest dispensation: Token=RC-20261130-4467, ERxID=17
+✅ [GetUserActivePrograms] Added program: Infertility Support Program
+🔵 [GetUserActivePrograms] Patient ID: 1105, ParticipationID: 1023
+✅ [GetUserActivePrograms] Latest dispensation: Token=RC-20261009-3782, ERxID=1090
+✅ [GetUserActivePrograms] Added program: Infertility Support Program
+🔵 [GetUserActivePrograms] Patient ID: 1105, ParticipationID: 1023
+🔑 Token attached: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+📡 GET: http://192.168.1.30:5235/api/patient/medications/details/17
+🔑 DefaultHeader set: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+📤 Request Body: {"invitationCode":""}
+📡 POST: http://192.168.1.30:5235/api/psp/entry
+🔵 [GetUserActivePrograms] START for userId: 24
+✅ [GetUserActivePrograms] Latest dispensation: Token=RC-20261009-3782, ERxID=1090
+✅ [GetUserActivePrograms] Added program: pregnant case support
+🔵 [GetUserActivePrograms] Patient ID: 1126, ParticipationID: 1029
+ℹ️ [GetUserActivePrograms] No active ERx for patient 1126 — continuing with empty ERx
+ℹ️ [GetUserActivePrograms] No dispensations for patient 1126
+✅ [GetUserActivePrograms] Added program: pregnant case support
+🔵 [GetUserActivePrograms] Patient ID: 1126, ParticipationID: 1029
+ℹ️ [GetUserActivePrograms] No active ERx for patient 1126 — continuing with empty ERx
+ℹ️ [GetUserActivePrograms] No dispensations for patient 1126
+✅ [GetUserActivePrograms] Added program: برنامج دعم مرضى السكر
+🔵 [GetUserActivePrograms] Returning 3 programs
+📦 Response Status: OK
+📦 Deserialized: 0 items
+📦 POST Response (200 OK): {"status":"ACTIVE_PROGRAMS","message":"لديك 3 برامج نشطة","activePrograms":[{"programId":2,"programName":"Infertility Support Program","tokenCode":"RC-20261130-4467","tokenExpiryDate":"2026-12-30T17:13:38.4896902","patientId":17,"userProfileId":24,"participationId":3,"eRxId":17,"eRxIds":[17],"isTrea
+🔵 PspUiService: Got 3 programs
+   ProgramId=2, PatientId=17, ParticipationId=3
+   ProgramId=1, PatientId=1105, ParticipationId=1023
+   ProgramId=4, PatientId=1126, ParticipationId=1029
+🔵 [GetUserActivePrograms] Found 3 patients
+🔵 [GetUserActivePrograms] Patient ID: 17, ParticipationID: 3
+✅ [GetUserActivePrograms] Added program: برنامج دعم مرضى السكر
+🔵 [GetUserActivePrograms] Returning 3 programs
+📦 POST Response (200 OK): {"status":"ACTIVE_PROGRAMS","message":"لديك 3 برامج نشطة","activePrograms":[{"programId":2,"programName":"Infertility Support Program","tokenCode":"RC-20261130-4467","tokenExpiryDate":"2026-12-30T17:13:38.4896902","patientId":17,"userProfileId":24,"participationId":3,"eRxId":17,"eRxIds":[17],"isTrea
+🔵 PspUiService: Got 3 programs
+   ProgramId=2, PatientId=17, ParticipationId=3
+   ProgramId=1, PatientId=1105, ParticipationId=1023
+   ProgramId=4, PatientId=1126, ParticipationId=1029
+✅ [GetUserActivePrograms] Latest dispensation: Token=RC-20261130-4467, ERxID=17
+✅ [GetUserActivePrograms] Added program: Infertility Support Program
+🔵 [GetUserActivePrograms] Patient ID: 1105, ParticipationID: 1023
+✅ [GetUserActivePrograms] Latest dispensation: Token=RC-20261009-3782, ERxID=1090
+11-30 23:45:33.740 I/VRI[MainActivity]@526b438( 3437): call setFrameRateCategory for touch hint category=no preference, reason=boost timeout, vri=VRI[MainActivity]@526b438
+✅ [GetUserActivePrograms] Added program: pregnant case support
+🔵 [GetUserActivePrograms] Patient ID: 1126, ParticipationID: 1029
+ℹ️ [GetUserActivePrograms] No active ERx for patient 1126 — continuing with empty ERx
+ℹ️ [GetUserActivePrograms] No dispensations for patient 1126
+✅ [GetUserActivePrograms] Added program: برنامج دعم مرضى السكر
+🔵 [GetUserActivePrograms] Returning 3 programs
+📦 POST Response (200 OK): {"status":"ACTIVE_PROGRAMS","message":"لديك 3 برامج نشطة","activePrograms":[{"programId":2,"programName":"Infertility Support Program","tokenCode":"RC-20261130-4467","tokenExpiryDate":"2026-12-30T17:13:38.4896902","patientId":17,"userProfileId":24,"participationId":3,"eRxId":17,"eRxIds":[17],"isTrea
+🔵 PspUiService: Got 3 programs
+   ProgramId=2, PatientId=17, ParticipationId=3
+   ProgramId=1, PatientId=1105, ParticipationId=1023
+   ProgramId=4, PatientId=1126, ParticipationId=1029
+================
+---
