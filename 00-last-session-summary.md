@@ -366,10 +366,12 @@
 - **إعادة هيكلة `PatientMedicationService`:** الكود ضخم جداً ويحتاج إلى فصل (SRP).
 - **تحسين إدارة CSS:** توزيع ملفات التنسيق في مجلدات منفصلة لكل مكون (تم الاتفاق عليها في الرد الأخير).
 
-==========
+---
 
 ## صفحة دليل الأدوية تفتح بدون أدوية
-وتم تسجيل اللوج الذي يظهر 
+وتم تسجيل اللوج الذي يظهر
+
+```log
 📐 [SafeArea] WebView padding: top=0.0dp, bottom=48.0dp
 🔑 DefaultHeader set: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
 📤 Request Body: {"invitationCode":""}
@@ -438,5 +440,5 @@ Microsoft.AspNetCore.Components.WebView.Maui.BlazorWebViewHandler: Debug: Interc
    ProgramId=2, PatientId=17, ParticipationId=3
    ProgramId=1, PatientId=1105, ParticipationId=1023
    ProgramId=4, PatientId=1126, ParticipationId=1029
-================
+```
 ---
