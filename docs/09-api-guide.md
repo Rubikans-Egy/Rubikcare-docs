@@ -1,7 +1,7 @@
 # 09 — API GUIDE v3.0 (Developer-First Edition)
 
-**آخر تحديث:** 25 نوفمبر 2026
-**الإصدار:** 3.0 (Developer-First Edition)
+**آخر تحديث:** 1 ديسمبر 2026
+**الإصدار:** 3.1 (Developer-First Edition)
 **الحالة:** ✅ مرجع شامل — موثّق من الكود الفعلي
 **الجمهور:** فريق التطوير، تكامل العملاء (Web, PWA, Mobile)، AI Assistants
 
