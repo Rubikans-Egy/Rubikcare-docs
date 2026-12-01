@@ -1213,7 +1213,7 @@
 
 > **ملاحظة:** `PspController` مقسم إلى 12 ملف. الـ 38 Endpoint الخاصة بالـ Tests موثقة في جدول مختصر (لأنها متشابهة البنية).
 
-### 📁 12.1 PspController.Programs.cs (4 Endpoints)
+### 📁 12.1 PspController.Programs.cs (5 Endpoints)
 
 | # | Method | Route | الوصف |
 |---|---|---|---|
@@ -1221,8 +1221,10 @@
 | 12.1.2 | `GET` | `/api/psp/programs-temp` | ⚠️ مؤقت (للاختبار) |
 | 12.1.3 | `GET` | `/api/psp/programs/{id}` | تفاصيل برنامج |
 | 12.1.4 | `GET` | `/api/psp/program-details-temp/{id}` | ⚠️ مؤقت |
+| 12.1.5 | `GET` | `/api/psp/programs/by-organization/{organizationId}` | برامج الشركة المحددة (للويزارد) |
 
-**المصادقة:** 12.1.1 و12.1.3 مطلوبة (JWT). 12.1.2 و12.1.4 مجهولة (⚠️ مؤقتة).
+**المصادقة:** 12.1.1 و12.1.3 و12.1.5 مطلوبة (JWT). 12.1.2 و12.1.4 مجهولة (⚠️ مؤقتة).
+
 
 ---
 
@@ -1341,8 +1343,7 @@
 
 **المصادقة:** مطلوبة (JWT).
 
-**ملاحظة:** `MaxLinksPerProgram = 6`.
-
+**ملاحظة:** لا يوجد حد أقصى لعدد الروابط لكل برنامج (تم إلغاء القيد في ديسمبر 2026).
 ---
 
 ### 📁 12.9 PspController.patientdetails.cs (1 Endpoint)
@@ -2132,7 +2133,6 @@
 - `24-pharmacy-B2C-Orders.md` — طلبات B2C
 
 ---
-
 ## 📝 §25: سجل التغييرات
 
 | الإصدار | التاريخ | التغييرات |
@@ -2140,8 +2140,8 @@
 | 1.0 | 17 مايو 2026 | الإصدار الأولي |
 | 2.0 | 16 أكتوبر 2026 | شامل — ~290 endpoint |
 | 2.1 | 12 نوفمبر 2026 | إضافة Commerce (28 Endpoint) |
-| **3.0** | **25 نوفمبر 2026** | **إعادة كتابة كاملة (Developer-First Edition): إضافة 17 Endpoint (ClinicReferral 4 + Prescription 8 + PharmacyOrders 4 + PharmacyPsp 1)؛ توثيق ذكي لكل Endpoint (Input/Output/Auth/Errors)؛ حذف التكرار؛ نقل `AllowAnonymous` إلى `00B TD-C4`؛ تحديث الأرقام إلى ~337 Endpoint؛ إضافة §23 ملاحظات حرجة.** |
-
+| 3.0 | 25 نوفمبر 2026 | إعادة كتابة كاملة (Developer-First Edition): إضافة 17 Endpoint (ClinicReferral 4 + Prescription 8 + PharmacyOrders 4 + PharmacyPsp 1)؛ توثيق ذكي لكل Endpoint؛ حذف التكرار؛ تحديث الأرقام إلى ~337 Endpoint؛ إضافة §23 ملاحظات حرجة. |
+| **3.1** | **1 ديسمبر 2026** | **إضافة Endpoint `GET /api/psp/programs/by-organization/{organizationId}` إلى `§12.1`؛ إلغاء القيد `MaxLinksPerProgram = 6` في `§12.8` (لا يوجد حد أقصى لعدد الروابط)؛ تحديث سجل التغييرات.** |
 ---
 
 © 2026 RubikCare — للاستخدام الداخلي
