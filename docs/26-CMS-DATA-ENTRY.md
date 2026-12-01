@@ -165,6 +165,46 @@ var activeLinks = _program.Links
 
 ---
 
+#### الجزء 3.4: منطق جدولة المحتوى (Content Scheduling Logic) — جديد
+
+**المبدأ:** اتباع نفس منطق تذكيرات الأدوية (Dispensation Plan → Reminder Schedule).
+
+**الخطوات:**
+1. **تعريف النموذج (من الشركة):**
+   - تحدد الشركة حقل "التاريخ المرجعي" (مثلاً "تاريخ آخر دورة شهرية").
+   - `PSPRequiredDataEntry`: `DataEntryType = 5` (Date)، `IsMandatory = true`، `RequiredTiming = 1` (Before).
+2. **إدخال البيانات (من المريض):**
+   - المريض يدخل التاريخ (مثلاً `2026-12-01`).
+   - `PSPPatientDataEntries.Value = "2026-12-01"`.
+3. **ربط المحتوى بالتاريخ المرجعي (من الشركة):**
+   - `PSPProgramLink`:
+     - `IsScheduled = true`.
+     - `AnchorDataEntryID = <ID الحقل المرجعي>`.
+     - `StartAfterDays = 0` (أو `StartAfterWeeks = 12` — انظر أدناه).
+     - `FrequencyDays = 7` (تكرار أسبوعي).
+4. **حساب التذكيرات (عند حفظ بيانات المريض):**
+   - `GenerateRemindersForScheduledContentAsync`:
+     - يقرأ `PSPPatientDataEntries` للحقل المرجعي → `anchorDate`.
+     - يحسب `firstTrigger = anchorDate + StartAfterDays`.
+     - يحسب التكرارات: `firstTrigger + (n * FrequencyDays)` حتى `programEndDate` (أو سنة واحدة كحد أقصى).
+     - يُنشئ `PSPReminder` لكل تاريخ (Status = 1 = Pending).
+5. **عرض المحتوى:**
+   - `PspDetailComponent` يعرض `PSPProgramLink` فقط إذا كان `ReminderDate <= DateTime.UtcNow` (أو `IsScheduled = false`).
+   - التذكيرات تُرسل عبر `Notification Hub` (أو تُعرض في `PspDetailComponent` كبطاقات).
+
+**الفرق عن تذكيرات الأدوية:**
+- تذكيرات الأدوية تُبنى على `PSPDispensationPlan` (خطة صرف) + `PSPDispensation` (توكنات).
+- تذكيرات المحتوى تُبنى على `PSPRequiredDataEntry` (تاريخ مرجعي) + `PSPProgramLink` (محتوى مجدول).
+
+**إضافة مقترحة (لتبسيط الإعداد):**
+- إضافة حقل `StartAfterWeeks` (int?) إلى `PSPProgramLink`، بحيث يمكن للشركة تحديد "الأسبوع 12" مباشرة، بدلاً من حساب الأيام.
+- في `GenerateRemindersForScheduledContentAsync`، إذا كان `StartAfterWeeks` موجوداً، يُحسب `firstTrigger = anchorDate + (StartAfterWeeks * 7)`.
+
+**ملاحظة:** هذا التعديل يتطلب Migration (إضافة حقل `StartAfterWeeks` إلى `PSPProgramLink`).
+
+---
+
+
 ## 🎯 الجزء الرابع: توليد توكنات الصرف (Multi-Medication Dispensing)
 
 ### 4.1 الوضع الحالي
@@ -291,6 +331,9 @@ var activeLinks = _program.Links
 | 2 | عدم توليد توكنات متعددة | `PSPEnrollmentService` يُنشئ `PSPDispensation` واحد لكل `PSPeRX` | إنشاء `PSPDispensation` لكل `PSPeRXItem` |
 | 3 | عدم وجود واجهة CMS | CMS غير موجود (فقط `PSPProgramLinks`) | توسيع `PSPProgramLinks` أو إنشاء `CMSContents` |
 | 4 | حقل `HasRequiredData` غير موجود في `PatientProgramDetailsResponse` | قد لا يكون موجودًا | إضافته إلى الـ DTO والـ API |
+
+| 5 | عرض المحتوى المجدول دائمًا (وليس حسب الموعد) | لا يوجد تصفية في `PspDetailComponent` | إضافة تصفية حسب `ReminderDate` (أو `StartAfterDays`/`StartAfterWeeks`) |
+| 6 | عدم وجود ربط بين `PSPProgramLink` و `PSPReminder` | `PSPReminder` موجود، لكن `PSPProgramLink` لا يعرض `ReminderDate` | إضافة `ReminderDate` إلى `PSPProgramLink` (أو ربطه بـ `PSPReminder` عبر `ReferenceID`) |
 
 ---
 
