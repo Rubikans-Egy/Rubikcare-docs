@@ -181,7 +181,7 @@ var activeLinks = _program.Links
      - `IsScheduled = true`.
      - `AnchorDataEntryID = <ID الحقل المرجعي>`.
      - `StartAfterDays = 0` (أو `StartAfterWeeks = 12` — انظر أدناه).
-     - `FrequencyDays = 7` (تكرار أسبوعي).
+    
 4. **حساب التذكيرات (عند حفظ بيانات المريض):**
    - `GenerateRemindersForScheduledContentAsync`:
      - يقرأ `PSPPatientDataEntries` للحقل المرجعي → `anchorDate`.
@@ -195,12 +195,6 @@ var activeLinks = _program.Links
 **الفرق عن تذكيرات الأدوية:**
 - تذكيرات الأدوية تُبنى على `PSPDispensationPlan` (خطة صرف) + `PSPDispensation` (توكنات).
 - تذكيرات المحتوى تُبنى على `PSPRequiredDataEntry` (تاريخ مرجعي) + `PSPProgramLink` (محتوى مجدول).
-
-**إضافة مقترحة (لتبسيط الإعداد):**
-- إضافة حقل `StartAfterWeeks` (int?) إلى `PSPProgramLink`، بحيث يمكن للشركة تحديد "الأسبوع 12" مباشرة، بدلاً من حساب الأيام.
-- في `GenerateRemindersForScheduledContentAsync`، إذا كان `StartAfterWeeks` موجوداً، يُحسب `firstTrigger = anchorDate + (StartAfterWeeks * 7)`.
-
-**ملاحظة:** هذا التعديل يتطلب Migration (إضافة حقل `StartAfterWeeks` إلى `PSPProgramLink`).
 
 ---
 
