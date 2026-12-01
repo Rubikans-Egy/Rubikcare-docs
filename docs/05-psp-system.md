@@ -163,7 +163,7 @@ EarnPointsHandler
 ├── Balance(BeneficiaryID=15, SchemeID=1)
 └── PSPProgramPointTransaction (Points=+5)
 
-```text
+
 
 #### 1.4.5 سيناريوهات اختبار القبول (Acceptance Tests)
 
