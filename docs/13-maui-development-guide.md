@@ -1027,7 +1027,50 @@ Parameters = new() { { "ApiService", _apiService } }  // ❌ إذا لم يكن 
 | تمرير Parameter غير معرّف | `RootComponents.Add` يرفضه → استثناء صامت → صفحة بيضاء. |
 
 ---
+2️⃣ إضافة إلى وثيقة 13-maui-development-guide.md (دليل MAUI)
 
+
+## ⚠️ فخ جديد: `EventCallback` vs `Action` في BlazorWebView (اكتشاف: ديسمبر 2026)
+
+### المشكلة (الصفحة البيضاء الفارغة)
+عند تمرير معاملات (Parameters) من صفحة MAUI (`ContentPage`) إلى مكون Blazor (`.razor`) داخل `BlazorWebView`، إذا كان المكون يعرّف أحد المعاملات كـ `EventCallback` أو `EventCallback<T>`، بينما تحاول تمريره من MAUI كـ `Action` أو `Action<T>` (كما هو موصى به في §9)، فسيحدث خطأ وقت التشغيل:
+Unable to set property 'OnBack' on object of type 'CaseManagementPage'.
+The error was: Specified cast is not valid.
+---
+```text
+**النتيجة:** المكون لا يتم تحميله على الإطلاق (صفحة بيضاء تماماً)، وبدون أي خطأ في Visual Studio (أحياناً يظهر في `logcat` فقط).
+
+### السبب الجذري
+`EventCallback` هو `struct` خاص بـ Blazor وليس متوافقاً مع `Action`. عندما يحاول `RootComponents.Add` تمرير `Action` إلى `Parameter` من نوع `EventCallback`، يفشل التحويل الضمني (Cast) ويرفض Blazor تعيين الخاصية.
+
+### الحل (القاعدة الذهبية)
+أي مكون Blazor (`.razor`) **مشترك** بين الويب و MAUI، يجب أن يعرّف جميع معاملات الأحداث (Callbacks) على أنها **`Action` أو `Action<T>`** (وليس `EventCallback`).
+```
+**مثال خاطئ (يفشل في MAUI):**
+```razor
+// داخل المكون
+[Parameter] public EventCallback OnBack { get; set; }
+csharp
+// داخل MAUI
+{ "OnBack", new Action(async () => await Navigation.PopAsync()) } // ❌ يفشل
+```
+مثال صحيح (يعمل في الويب و MAUI):
+
+```razor
+// داخل المكون
+[Parameter] public Action? OnBack { get; set; }
+```
+```csharp
+// داخل MAUI
+{ "OnBack", new Action(async () => await Navigation.PopAsync()) } // ✅ يعمل
+```
+ملاحظة: في الويب، يمكنك استخدام OnBack.Invoke() أو OnBack?.Invoke() (لأن Action يعمل بشكل طبيعي).
+
+قائمة تحقق (Checklist) قبل تسليم أي مكون لـ MAUI:
+□ هل جميع معاملات الأحداث (OnBack, OnSave, OnClick...) معرفة كـ Action أو Action<T>؟
+□ هل تم اختبار المكون في MAUI (وليس فقط في المتصفح)؟
+□ هل يظهر أي خطأ Specified cast is not valid في logcat؟
+---
 ### 6.5 بقية الأنماط (Patterns #1, #2, #4, #5) — كمرجع
 
 > **ملاحظة:** هذه الأنماط تُستخدم في حالات محددة. **لا تستخدمها إلا إذا كنت متأكداً** أن "النمط الذهبي" (#3) لا يناسب حالتك.
