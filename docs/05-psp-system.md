@@ -1,8 +1,8 @@
 
 # 05 — PSP (نظام برامج دعم المرضى)
 
-**الإصدار:** 2.0 (Unified Edition)
-**آخر تحديث:** 17 أكتوبر 2026
+**الإصدار:** 3.0 (Unified Edition)
+**آخر تحديث:** 8 ديسمبر 2026
 **الحالة:** ✅ مرجع شامل — يدمج 07 + User Flow + الكود الفعلي
 **الجمهور:** فريق التطوير + AI Assistants
 
@@ -952,9 +952,56 @@ SELECT * FROM PSPProgramPointSchemes WHERE SourceEntityID = @ProgramId;
 
 ---
 
-## 📌 الجزء العاشر: Roadmap + روابط
+## 🆕 الجزء  العاشر: دعم تعدد الأدوية والمراحل (Multi-Medication & Partial Dispense)
 
-### 10.1 Roadmap المُتبقي
+**تاريخ الإضافة:** ديسمبر 2026
+**الحالة:** ✅ Backend مكتمل — الواجهات قيد التطوير
+
+### 10.1 الهدف
+تمكين النظام من دعم برامج دعم تحتوي على **عدة أدوية** و **مراحل صرف متعددة**، مع السماح للطبيب بكتابة وصفة (eRX) تشمل بعض هذه الأدوية، والسماح للصيدلي بـ **الصرف الجزئي** (صرف دواء أو أكثر وتأجيل الباقي).
+
+### 10.2 الكيانات الجديدة والمعدلة
+- **`PSPDispensationItem` (جديد):** يمثل تفاصيل صرف دواء واحد داخل توكن. يحتوي على `ProgramMedicationID`، `PlannedQuantity`، `QuantityDispensed`، `Status` (PENDING/DISPENSED)، و `ERxItemID` (nullable لدعم حالة عدم وجود وصفة).
+- **`PSPeRX` (معدل):** 
+  - `MedicationID` أصبح `nullable` (لدعم وصفات متعددة الأدوية).
+  - `DoctorID` (int) يمثل `UserProfileID`.
+  - إضافة `ClinicID` و `PrescriptionID` و `IsActive`.
+- **`PSPeRXItem` (معدل):**
+  - إضافة `IsActive` (لاستبعاد الطبيب لدواء معين دون حذفه).
+  - إضافة `RefillIntervalDays` (Snapshot من `PhaseMedication` لتحديد موعد الصرف التالي).
+- **`PSPDispensation` (معدل):**
+  - `ERxID` أصبح `nullable` (لدعم الحالة التي يتم فيها الصرف بناءً على خطة الصرف فقط دون وصفة eRX).
+  - إضافة `PhaseID` (لتسجيل المرحلة النشطة وقت التوليد).
+  - إضافة `DispensationItems` (Navigation Property).
+
+### 10.3 منطق توليد التوكن (`GenerateDispensationTokenHandler`)
+تم إعادة كتابة المنطق ليدعم حالتين:
+1. **وجود `PSPeRX`:** يتم قراءة الأدوية من `PSPeRXItems` (التي اختارها الطبيب).
+2. **عدم وجود `PSPeRX` (مريض عبر QR):** يتم قراءة الأدوية مباشرة من `PSPDispensationPlanPhaseMedications` (كل أدوية المرحلة النشطة).
+- **تحديد المستحق:** يتم حساب `NextDueDate` لكل دواء بناءً على `RefillIntervalDays` وآخر تاريخ صرف (من `PSPDispensationItems`).
+
+### 12.4 منطق الصرف الجزئي (`ConfirmDispense`)
+- الـ Endpoint `POST /api/dispense/confirm` أصبح يستقبل `List<int> DispensationItemIDs`.
+- إذا تم تمرير IDs محددة → يتم صرفها فقط وتصبح حالة التوكن `PARTIALLY_DISPENSED`.
+- إذا تم صرف كل الأدوية → تصبح الحالة `FULLY_DISPENSED`.
+- يتم حساب السعر لكل دواء على حدة (بناءً على `PharmaCompanyMedication`).
+- يتم منح النقاط (ActivityTypeID = 12 أو 13) **لكل دواء يُصرف** (Idempotency مضمون).
+
+### 12.5 نظام النقاط (Points Integration)
+- تم إضافة نشاطين جديدين: `DISPENSATION_ITEM_COMPLETED = 12` و `DISPENSATION_ITEM_REFILL_COMPLETED = 13`.
+- يتم منح النقاط عند صرف كل `DispensationItem` على حدة (وليس للتوكن ككل).
+- النشاط القديم (`DISPENSATION_COMPLETED = 4`) يتم منحه فقط عند اكتمال صرف كل الأدوية (`FULLY_DISPENSED`).
+
+### 12.6 واجهة العيادة (`CaseManagement`)
+- تم إنشاء `CaseManagementPage` (تتكون من 4 تبويبات: ملف المريض، كتابة الوصفة، خطة الصرف، السجل).
+- `PrescriptionController` تم تزويده بـ 3 Endpoints جديدة لدعم الواجهة.
+- `CreatePrescriptionAsync` يفصل بين `SupportedItems` (من `PhaseMedication`) و `UnsupportedItems` (أدوية عادية).
+
+---
+
+## 📌 الجزء الحادي عشر: Roadmap + روابط
+
+### 11.1 Roadmap المُتبقي
 
 | # | المهمة | الأولوية | الحالة |
 |:-:|:---|:---:|:---:|
@@ -970,13 +1017,13 @@ SELECT * FROM PSPProgramPointSchemes WHERE SourceEntityID = @ProgramId;
 | 10 | **ربط `LAB_TEST_UPLOADED`** | 🟠 | ⏸️ |
 | 11 | **تحسين `PSPEnrollmentService` → UseCase** | 🟡 | ❌ |
 
-### 10.2 الاعتمادات
+### 11.2 الاعتمادات
 
 - **`POST api/psp/entry`** — مستقل.
 - **Patient Mobile** — يحتاج Token Flow.
 - **`PSPStep3_RequiredTests`** — يحتاج Tests System (موجود في API).
 
-### 10.3 روابط ذات صلة
+### 11.3 روابط ذات صلة
 
 - [00 — MASTER-INDEX](./00-MASTER-INDEX.md)
 - [00B — PROJECT-BACKLOG](./00B-PROJECT-BACKLOG.md)
@@ -990,13 +1037,14 @@ SELECT * FROM PSPProgramPointSchemes WHERE SourceEntityID = @ProgramId;
 - [10 — UI-STYLE-GUIDE](./10-UI-STYLE-GUIDE.md)
 - [11 — PAGE-CREATION](./11-PAGE-CREATION.md)
 
-### 10.4 سجل التغييرات
+### 11.4 سجل التغييرات
 
 | الإصدار | التاريخ | التغييرات |
 |:---:|:---|:---|
 | **1.0** | **18 يوليو 2026** | الإصدار الأولي — `07-psp-system.md` |
 | **1.0** | **أكتوبر 2026** | الإصدار الأولي — `USERS STEP FLOW` |
-| **2.0** | **17 أكتوبر 2026** | **`05-PSP` v2.0** — دمج `07` + User Flow + Tests System + Phase System + Points Integration |
+| **2.0** | **17 أكتوبر 2026** | **`05-PSP` v2.0** — دمج `07` + User Flow + Tests System + Phase System + Points Integration 
+| **3.0** | **8 ديسمبر 2026** | **`05-PSP` v3.0 (Multi-Medication & Partial Dispense)** — إضافة جدول `PSPDispensationItems`، تعديل الكيانات (`PSPeRX`, `PSPeRXItem`, `PSPDispensation`) لدعم تعدد الأدوية والمراحل، إعادة كتابة `GenerateDispensationTokenHandler` لدعم حالة وجود/عدم وجود `PSPeRX`، تعديل `ConfirmDispense` لدعم الصرف الجزئي (Partial) والنقاط لكل دواء (ActivityTypeIDs 12, 13)، وإضافة `CaseManagementPage` (واجهة العيادة). ||
 
 ---
 
