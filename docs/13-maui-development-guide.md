@@ -1031,13 +1031,13 @@ Parameters = new() { { "ApiService", _apiService } }  // ❌ إذا لم يكن 
 
 
 ## ⚠️ فخ جديد: `EventCallback` vs `Action` في BlazorWebView (اكتشاف: ديسمبر 2026)
-
+---
 ### المشكلة (الصفحة البيضاء الفارغة)
 عند تمرير معاملات (Parameters) من صفحة MAUI (`ContentPage`) إلى مكون Blazor (`.razor`) داخل `BlazorWebView`، إذا كان المكون يعرّف أحد المعاملات كـ `EventCallback` أو `EventCallback<T>`، بينما تحاول تمريره من MAUI كـ `Action` أو `Action<T>` (كما هو موصى به في §9)، فسيحدث خطأ وقت التشغيل:
 Unable to set property 'OnBack' on object of type 'CaseManagementPage'.
 The error was: Specified cast is not valid.
 ---
-```text
+
 **النتيجة:** المكون لا يتم تحميله على الإطلاق (صفحة بيضاء تماماً)، وبدون أي خطأ في Visual Studio (أحياناً يظهر في `logcat` فقط).
 
 ### السبب الجذري
