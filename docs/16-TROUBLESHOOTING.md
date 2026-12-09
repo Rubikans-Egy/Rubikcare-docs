@@ -1,8 +1,8 @@
 
 # 16 — TROUBLESHOOTING (منهجية تتبع المشاكل + قواعد AI)
 
-**الإصدار:** 2.0 (Unified Edition)
-**آخر تحديث:** 17 أكتوبر 2026
+**الإصدار:** 3.0 (Unified Edition)
+**آخر تحديث:** 9 ديسمبر 2026
 **الحالة:** ✅ مرجع شامل — يدمج 06 + دروس + قواعد AI
 **الجمهور:** فريق التطوير + AI Assistants
 **المرجع الإلزامي:** يُقرأ قبل أي تشخيص
@@ -516,14 +516,127 @@ System.ArgumentException: Ambiguous routes matched for:
 - [15 — DEPLOYMENT](./15-DEPLOYMENT.md)
 - [17 — STRATEGIC-ROADMAP](./17-STRATEGIC-ROADMAP.md)
 
+---ممتاز جداً! هذا النمط (ErrorBoundary) هو بالفعل أداة تشخيص قوية جداً، وخاصة في بيئة MAUI حيث يتم ابتلاع الأخطاء بصمت. لقد قمت بتوثيقه في وثيقة تتبع الأخطاء (16-TROUBLESHOOTING.md) ضمن **"الجزء الحادي عشر: تشخيص أخطاء Blazor في MAUI (ErrorBoundary Pattern)"**.
+
+كما أضفت بعض التوصيات والقواعد المستفادة من هذه الجلسة، وخاصة ما يتعلق بالـ `@key` في التبويبات وتمرير الـ Parameters.
+
 ---
 
-## 📝 الجزء العاشر: سجل التغييرات
+## 📌 الجزء الحادي عشر: تشخيص أخطاء Blazor في MAUI (ErrorBoundary Pattern)
+
+### 11.1 المشكلة
+في تطبيق MAUI (BlazorWebView)، عندما يحدث خطأ (Exception) داخل مكون Blazor، فإن التطبيق لا يعرض شاشة الخطأ الحمراء كما في الويب. بدلاً من ذلك، تظهر الشاشة **بيضاء أو فارغة تماماً**، ويتم ابتلاع الخطأ بصمت. هذا يجعل تشخيص المشكلة صعباً جداً.
+
+### 11.2 الحل: ErrorBoundary
+استخدم مكون `<ErrorBoundary>` حول أي محتوى ديناميكي (مثل التبويبات، أو المكونات التي تجلب بيانات من API). هذا سيمنع انهيار الصفحة بالكامل، وسيعرض تفاصيل الخطأ (Message + StackTrace) على الشاشة.
+
+**مثال تطبيقي (في `PspDetailComponent.razor`):**
+```razor
+<div class="psp-content">
+    <ErrorBoundary @ref="_errorBoundary">
+        <ChildContent>
+            @if (_activeTab == "Overview")
+            {
+                <PspOverviewTab ... />
+            }
+            else if (_activeTab == "Plan")
+            {
+                <PspPlanTab @key="_activeTab" ... />
+            }
+            else if (_activeTab == "Records")
+            {
+                <PatientPrescriptionTab ... />
+            }
+            else if (_activeTab == "Resources")
+            {
+                <PspHistoryTab @key="_activeTab" ... />
+            }
+        </ChildContent>
+        <ErrorContent Context="ex">
+            <div style="background: #fee2e2; color: #991b1b; padding: 20px; border-radius: 8px; margin: 10px; direction: ltr;">
+                <h4>⚠️ Error Rendering Tab:</h4>
+                <p><strong>@ex.Message</strong></p>
+                <pre style="font-size: 11px; overflow-x: auto;">@ex.StackTrace</pre>
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
+</div>
+```
+
+وفي `@code`:
+```csharp
+private ErrorBoundary? _errorBoundary;
+```
+
+### 11.3 خطوات التشخيص السريع (MAUI)
+1. **ضع `ErrorBoundary`** حول المكون الذي لا يعمل.
+2. **أعد تشغيل التطبيق**.
+3. **اضغط على التبويب** الذي لا يفتح.
+4. **انسخ نص الخطأ** الذي سيظهر في الشاشة الحمراء.
+5. **ابحث عن السطر** في `StackTrace` وحدد الملف والمتغير المسبب للمشكلة.
+
+### 11.4 الدروس المستفادة من جلسة PSP Detail
+| المشكلة | السبب | الحل |
+|---|---|---|
+| **التبويبات لا تفتح (شاشة بيضاء)** | خطأ `Object of type X does not have a property matching the name 'Translations'` (تمرير Parameter غير موجود). | إزالة `Translations` من المكونات التي لا تدعمه. |
+| **التبويبات لا تفتح (بعد إصلاح سابق)** | خطأ `NullReferenceException` داخل `PspHistoryTab` أو `PatientPrescriptionTab`. | استخدام `ErrorBoundary` لكشف الخطأ. |
+| **المحتوى لا يظهر في التبويب** | `@key` غير موجود، مما يجعل Blazor يعيد استخدام المكون القديم ولا يستدعي `OnInitializedAsync`. | إضافة `@key="_activeTab"` للمكونات التي تعتمد على API. |
+| **النصوص لا تظهر في الأزرار** | `T()` تُرجع `string.Empty` لأن `Translations` لم تُمرر أو لم تُحمّل بعد. | تمرير `Translations` + إضافة `InvokeAsync(StateHasChanged)` بعد تحميلها. |
+
+### 11.5 قاعدة جديدة: "لا تفترض، استخدم ErrorBoundary"
+قبل أن تحاول تخمين سبب فشل مكون Blazor في MAUI، قم بتغليفه بـ `ErrorBoundary`. هذا سيوفر عليك ساعات من التخمين.
+
+---
+### 11.6 خطأ "does not have a property matching the name" في BlazorWebView
+**الأعراض:** التبويبات لا تفتح (شاشة بيضاء) في MAUI، ولا يظهر أي خطأ في Console.
+**التشخيص:** استخدام `ErrorBoundary` كشف رسالة: `Object of type 'X' does not have a property matching the name 'Y'`.
+**السبب الجذري:** المكون الأب يمرر `Parameter` (مثل `ProgramId`) إلى مكون فرعي، لكن المكون الفرعي لا يحتوي على `[Parameter] public ...` لهذا الاسم.
+**الحل:** إضافة `[Parameter]` الناقص إلى المكون الفرعي.
+**الوقاية:** عند تمرير أي Parameter، تأكد من وجوده في المكون الفرعي (باستخدام `Ctrl+F`).
+---
+## 📝 الجزء الثاني عشر: قواعد AI المستفادة من جلسة PSP Detail
+
+### 12.1 قاعدة "التحقق من التوقيع"
+عند تمرير `Parameter` إلى مكون Blazor، تأكد من أن المكون **يحتوي بالفعل على هذا الـ Parameter** في كود `@code` الخاص به. استخدم `Ctrl+F` للبحث عن `[Parameter] public ...` قبل إضافته.
+
+### 12.2 قاعدة "الـ API أولاً"
+عندما لا يعمل زر أو Endpoint، افحص الـ Network Tab (في الويب) أو استخدم `Console.WriteLine` (في MAUI) لمعرفة الـ HTTP Status Code. إذا كان `404`، فالمسار خاطئ. إذا كان `401`، فالمشكلة في المصادقة.
+
+### 12.3 قاعدة "الـ DTO لا يكذب"
+إذا أظهر المترجم خطأ `CS1061: 'X' does not contain a definition for 'Y'`، فهذا يعني أن `Y` غير موجود في `X`. لا تحاول "حشر" الخاصية، بل ابحث عن الـ DTO الصحيح أو أضف الخاصية إليه.
+
+### 12.4 قاعدة "التبويبات تحتاج @key"
+عند تبديل التبويبات في Blazor، إذا كان المكون يعتمد على `OnInitializedAsync` لجلب البيانات، فيجب إضافة `@key` (مثل `@key="_activeTab"`) لإجبار Blazor على إنشاء نسخة جديدة من المكون.
+
+
+---
+
+### 💡 إضافات أخرى مفيدة للوثيقة:
+
+1. **إضافة قسم "أدوات التشخيص في MAUI":**
+   - `Console.WriteLine` لا يظهر في Logcat افتراضياً. استخدم `System.Diagnostics.Debug.WriteLine` أو `Console.WriteLine` (في MAUI، يظهر في Output Window إذا كان Debugger متصلاً).
+   - استخدم `adb logcat` لرؤية سجلات التطبيق على Android.
+
+2. **إضافة "قائمة تحقق قبل طلب المساعدة":**
+   - هل Console يحتوي على أخطاء حمراء؟
+   - هل Network Tab يظهر استجابة API (200, 401, 404)؟
+   - هل البيانات موجودة في قاعدة البيانات؟
+   - هل `Translations` يتم تحميلها بنجاح؟
+
+3. **تحديث الجدول الزمني (Timeline) في الوثيقة:**
+   - أضف جلسة "PSP Detail Component" بتاريخ اليوم مع المشاكل التي واجهتها (Blazor Tabs, ErrorBoundary, API Paths).
+
+---
+
+---
+## 📝 الجزء الثالث عشر : سجل التغييرات
 
 | الإصدار | التاريخ | التغييرات |
 |:---:|:---|:---|
 | **1.0** | **6 يونيو 2026** | الإصدار الأولي — `06-troubleshooting-methodology.md` |
 | **2.0** | **17 أكتوبر 2026** | **`16-TROUBLESHOOTING` v2.0** — دمج `06` + MAUI Shell Navigation + قواعد AI + الدرس 6+7 + سجل المشاكل |
+| **3.0** | ** ديسمبر 2026** | **`9-TROUBLESHOOTING` v3.0** — تشخيص أخطاء Blazor في MAUI (ErrorBoundary Pattern)|
+
 
 ---
 
