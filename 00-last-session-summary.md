@@ -1,4 +1,4 @@
-# التوثيق الشامل لآخر جلستين 
+# التوثيق الشامل لآخر 3 جلسات 
 
 ## 📌 أولاً: ملخص الجلسة الأولى  (Session Summary)
 
@@ -160,6 +160,150 @@
 - ميزة مشاركة التطبيق مع العيادات/الصيدليات التي ليس لديها تطبيق.
 
 ---
+إليك ملخص شامل للجلسة الحالية، مع توضيح الملفات التي عملنا عليها، والمشكلة الحالية، والخطوات المتبقية.
+
+---
+
+## 📋 ملخص الجلسة الثالثة 
+
+### 🎯 الهدف العام للجلسة
+إكمال واجهة المريض (`PspDetailComponent`) بأربعة تبويبات (نظرة عامة، خطة الصرف، السجل الطبي، المحتوى والإرشادات)، وربطها بخطة الصرف والوصفات الطبية والتحاليل، تمهيداً لإكمال الحلقة التكرارية (من الطبيب → المريض → الصيدلية).
+
+---
+
+### ✅ ما تم إنجازه في هذه الجلسة
+
+#### 1. إعادة هيكلة التبويبات (Tabs)
+- تم الاتفاق على 4 تبويبات:
+  - **Overview** (نظرة عامة): نبذة عن البرنامج + كارت الصرف + النقاط + الإحصائيات.
+  - **Plan** (خطة الصرف): مراحل خطة الصرف والجرعات.
+  - **Records** (السجل الطبي): الوصفات الطبية + التحاليل + دليل الأدوية.
+  - **Resources** (المحتوى والإرشادات): الروابط العلمية + زر مراجعة البيانات.
+- تم تعديل `PspDetailComponent.razor` ليعرض هذه التبويبات مع `@onclick` و `@key` و `ErrorBoundary`.
+
+#### 2. إصلاح أخطاء البناء (Build Errors)
+- تم حل مشكلة `CS1012` (علامات الاقتباس المفردة) باستخدام `@(() => SetTab("..."))`.
+- تم حل مشكلة `CS7036` (الباراميتر `tab` المفقود).
+- تم حل مشكلة `CS0103` (المتغير `_dispensationTokenService` المفقود) في `DispenseController.cs`.
+
+#### 3. إصلاح خطة الصرف (`PspPlanTab`)
+- تم اكتشاف أن الـ Endpoint الصحيح هو `api/dispensationplans/program/{programId}`، ثم جلب المراحل عبر `api/psp/plans/{planId}/phases`.
+- تم تعديل `PspPlanTab.razor` ليعرض المراحل والأدوية.
+
+#### 4. تعديلات على المكونات الفرعية
+- **`PspOverviewTab`**: تم تنظيفه من الروابط والتحاليل (نقلها للتبويبات الأخرى).
+- **`PspHistoryTab`**: تم تحويله ليعرض الروابط وزر مراجعة البيانات.
+- **`PatientPrescriptionTab`**: تم إضافة الأكورديون (Accordion) وأزرار "طلب صرف من صيدلية" و"مشاركة مع عيادة"، وأزرار التحاليل ودليل الأدوية.
+
+#### 5. إصلاحات CSS
+- تم إعادة ملف `psp-detail.css` إلى نسخته الأصلية (بدون تعديلاتي التي أفسدت التنسيق).
+- تم التأكيد على أن صفحة دليل الأدوية تعتمد على `MedicationSchedulePage.css` (كلاسات `sp-*`).
+
+#### 6. تعديل الـ Backend
+- **`DispenseController.cs`**: تم إضافة `IDispensationTokenService` وحقنه في الـ Constructor.
+- **`DispensationPlansController.cs`**: تم التأكيد على وجود الـ Endpoint `program/{programId}`.
+
+#### 7. تشخيص مشكلة الترجمة
+- تم التأكد من أن `LoadTranslations` تعمل وتجلب المفاتيح (1486 مفتاح).
+- تم التأكد من أن المفاتيح موجودة في قاعدة البيانات (`SHARED.PSP_DETAIL.TAB_RECORDS` و `TAB_RESOURCES`).
+- **لكن** المشكلة لا تزال قائمة: عناوين التبويبات لا تظهر.
+
+---
+
+### 📂 الملفات التي عملنا عليها
+
+#### Backend (API)
+| الملف | التعديل |
+|-------|---------|
+| `RubikCare.Api.Web/Controllers/Pharmacy/DispenseController.cs` | إضافة `IDispensationTokenService` + حقنه |
+| `RubikCare.Application/Services/PSP/DispensationTokenService.cs` | (لم نعدله، لكنه مرتبط) |
+| `RubikCare.Api.Web/Controllers/PSP/DispensationPlansController.cs` | (لم نعدله، لكنه يحتوي على الـ Endpoint الصحيح) |
+| `RubikCare.Api.Web/Controllers/PSP/PspController.DispensationPlans.cs` | (لم نعدله، لكنه يحتوي على `plans/{planId}/phases`) |
+
+#### Frontend (Shared.UI)
+| الملف | التعديل |
+|-------|---------|
+| `PspDetailComponent.razor` | إعادة هيكلة التبويبات + `ErrorBoundary` + `@onclick` |
+| `PspOverviewTab.razor` | تنظيفه من الروابط والتحاليل |
+| `PspPlanTab.razor` | تعديل لجلب خطة البرنامج + عرض المراحل |
+| `PatientPrescriptionTab.razor` | إضافة أكورديون + أزرار المشاركة والطلب + أزرار التحاليل |
+| `PspHistoryTab.razor` | تحويله لعرض الروابط وزر مراجعة البيانات |
+| `psp-detail.css` | إعادة إلى النسخة الأصلية (بدون تعديلات) |
+| `MedicineGuidePage.css` | (لم نعدله، لكنه مرتبط) |
+| `MedicationSchedulePage.css` | (لم نعدله، لكنه مرتبط) |
+
+---
+
+### 🚨 المشكلة الحالية
+
+#### المشكلة الأساسية: عناوين التبويبات لا تظهر (شريط أزرق فارغ بدون نصوص أو أيقونات)
+
+**الأعراض:**
+- شريط التبويبات يظهر كأزرار فارغة (بدون نصوص أو أيقونات).
+- باقي الصفحة (Overview، Plan، Prescriptions) تعمل وتظهر النصوص بشكل صحيح.
+- النصوص داخل بطاقات دليل الأدوية والتحاليل (في تبويب Records) لا تظهر، ولكن الأيقونات تظهر.
+
+**ما تم التأكد منه:**
+- `_translations` تحتوي على 1486 مفتاح (بما فيها `TAB_OVERVIEW`).
+- المفاتيح موجودة في قاعدة البيانات (`SHARED.PSP_DETAIL.TAB_OVERVIEW`، إلخ).
+- `T()` في `PspDetailComponent` تجد المفاتيح (بسبب `TAB_OVERVIEW = 'نظرة عامة'` في الـ Log).
+- `PspOverviewTab` و `PspPlanTab` تعملان وتظهر النصوص.
+
+**ما لم يتم التأكد منه بعد:**
+- هل الأيقونات (🏠، 📋) موجودة في الـ DOM؟
+- هل `_activeTab` له قيمة افتراضية صحيحة؟
+- هل هناك `@if` خارجي يمنع رسم محتوى الأزرار؟
+- هل `@onclick` يعمل فعلياً (عند الضغط على التبويب)؟
+
+**الاحتمالات:**
+1. **مشكلة في CSS**: قد يكون هناك `display: none` أو `visibility: hidden` على `span` داخل الأزرار (لكننا حذفنا كل CSS الخاص بالتبويبات).
+2. **مشكلة في HTML**: قد يكون هناك خطأ في بنية الأزرار (مثلاً `<span>` غير مغلق).
+3. **مشكلة في Blazor (RenderTree)**: قد يكون هناك خطأ يمنع رسم محتوى الأزرار.
+4. **مشكلة في `_isTranslationsLoaded`**: قد لا يكون `true` عند رسم التبويبات.
+
+---
+
+### 📋 ما تبقى من خطوات لإنهاء المهمة
+
+#### 1. حل مشكلة عناوين التبويبات (أولوية قصوى)
+- **الخطوة 1**: أضف `Console.WriteLine` في `PspDetailComponent` لطباعة `_translations.Count`، `_activeTab`، و `_program != null` قبل وبعد `StateHasChanged`.
+- **الخطوة 2**: استخدم `ErrorBoundary` لكشف أي خطأ.
+- **الخطوة 3**: جرب استبدال `@T(...)` بنص ثابت (مثلاً "نظرة عامة") لمعرفة ما إذا كانت المشكلة في `T()` أو في HTML/CSS.
+- **الخطوة 4**: افحص الـ DOM (Remote Debugging) لمعرفة ما إذا كانت `<span>` موجودة أم لا.
+
+#### 2. حل مشكلة نصوص بطاقات دليل الأدوية والتحاليل
+- **السبب**: `PatientPrescriptionTab` لا يستقبل `Translations` من `PspDetailComponent`.
+- **الحل**: أضف `Translations="_translations"` إلى استدعاء `PatientPrescriptionTab` في `PspDetailComponent`، وأضف `[Parameter] public Dictionary<string, string> Translations { get; set; }` في `PatientPrescriptionTab`.
+
+#### 3. إكمال ربط "طلب صرف من صيدلية"
+- **الحالي**: الزر يوجه إلى `/pharmacy-search?prescriptionCode=...` (للويب).
+- **المطلوب**: في MAUI، استخدم `PspDetailNavigationBridge` لتمرير `PrescriptionCode` إلى صفحة البحث عن صيدلية.
+- **الـ Backend**: يحتاج إلى Endpoint جديد لجلب أدوية الوصفة، وتعديل `PatientRetailCheckoutController` ليقبل `PrescriptionId` بدلاً من `CartItems`.
+
+#### 4. إكمال ربط "مشاركة مع عيادة"
+- **الحالي**: الزر يشارك `PrescriptionCode` عبر `navigator.share` أو النسخ.
+- **المطلوب**: توليد رابط عام (Public Link) صالح لمدة 24 ساعة، يمكن للمريض مشاركته مع العيادة.
+- **الـ Backend**: يحتاج إلى Endpoint جديد لتوليد رابط المشاركة.
+
+#### 5. إكمال الحلقة التكرارية مع الصيدلي
+- **الواجهة**: تعديل واجهة الصيدلي لعرض الطلبات وتحديث حالتها (CONFIRMED, PREPARING, SHIPPED).
+- **الـ Backend**: الـ API موجود بالفعل (`PUT /api/patient/orders/{id}/status`)، ولكن يحتاج إلى ربط الواجهة به.
+
+#### 6. إضافة مفاتيح الترجمة الناقصة
+- `SHARED.PSP_DETAIL.TAB_RECORDS` (موجود في قاعدة البيانات).
+- `SHARED.PSP_DETAIL.TAB_RESOURCES` (موجود في قاعدة البيانات).
+- تأكد من أن `LocalizationService` يُرجعها (مسح الـ Cache).
+
+---
+
+### 📌 ملاحظات هامة
+- **صفحة دليل الأدوية** تعتمد على `MedicationSchedulePage.css` (كلاسات `sp-*`).
+- **صفحة الوصفات الطبية** تعتمد على `psp-detail.css` (كلاسات `pp-*`).
+- **التبويبات** تعتمد على `psp-detail.css` (كلاسات `psp-tab-*`).
+
+---
+
+**الخلاصة:** المهمة الحالية هي حل مشكلة عدم ظهور عناوين التبويبات. بعد ذلك، سننتقل إلى ربط زر "طلب صرف من صيدلية" بواجهة الصيدلي، ثم إكمال الحلقة التكرارية.
 
 ## 📝 خامساً: ملاحظات هامة
 - تم التأكيد على أن ترجمة المفاتيح الجديدة تعمل بشكل ممتاز في باقي صفحات النظام.
