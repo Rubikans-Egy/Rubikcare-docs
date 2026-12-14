@@ -945,21 +945,21 @@ PSP/
 
 ### 9.2 المشاكل المعروفة
 
-# | المشكلة | الحالة
----|---|---
-1 | POST api/psp/entry — لا يربط الدعوة بالمشاركة | ✅ تم الإصلاح (يدعم ClinicProgramReferral)
-2 | ResultingParticipationParticipationID — خطأ إملائي | ✅ تم الإصلاح
-3 | programs-temp + program-details-temp — endpoints مؤقتة | ✅ تم الحذف
-4 | Unsubscribe مكرر (في Enrollment.cs + Unsubscribe.cs) | ✅ تم الإصلاح
-5 | PharmaciesCount Hardcoded في patientdetails | ❌ مفتوح
-6 | PSPStep3_RequiredTests.razor — قد لا يكون موجوداً | ❌ مفتوح
-7 | PSPEnrollmentService يستدعي IGenericService<T> (LVL 2) | ❌ مفتوح
-8 | ⭐ توليد توكنات متعددة لنفس المريض (بدون Idempotency) | ✅ تم الإصلاح (الفحص المسبق في GenerateDispensationTokenHandler)
-9 | ⭐ الأسعار (UnitPrice, PatientPayment, PSPCoverage) لا تظهر | ✅ تم الإصلاح (PatientMedicationService.GetMedicationDetailsAsync)
-10 | ⭐ PhaseStartDate / PhaseEndDate فارغتان | ✅ تم الإصلاح (استخدام JoinDate كـ fallback)
-11 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | ✅ تمت الإضافة
-12 | ⭐ الصرف بدون وصفة (ERxID = NULL) — توكنات يتيمة | ✅ تم الإصلاح (منع الصرف بدون وصفة + إنشاء PSPeRX تلقائي)
-13 | ⭐ Medical Record (السجل الطبي) | ⏳ انظر 13-MEDICAL-RECORD
+|# | المشكلة | الحالة|
+|:-:|:---|:---:|
+|1 | POST api/psp/entry — لا يربط الدعوة بالمشاركة | ✅ تم الإصلاح (يدعم ClinicProgramReferral)|
+|2 | ResultingParticipationParticipationID — خطأ إملائي | ✅ تم الإصلاح|
+|3 | programs-temp + program-details-temp — endpoints مؤقتة | ✅ تم الحذف|
+|4 | Unsubscribe مكرر (في Enrollment.cs + Unsubscribe.cs) | ✅ تم الإصلاح|
+|5 | PharmaciesCount Hardcoded في patientdetails | ❌ مفتوح|
+|6 | PSPStep3_RequiredTests.razor — قد لا يكون موجوداً | ❌ مفتوح|
+|7 | PSPEnrollmentService يستدعي IGenericService<T> (LVL 2) | ❌ مفتوح|
+|8 | ⭐ توليد توكنات متعددة لنفس المريض (بدون Idempotency) | ✅ تم الإصلاح (الفحص المسبق في GenerateDispensationTokenHandler)|
+|9 | ⭐ الأسعار (UnitPrice, PatientPayment, PSPCoverage) لا تظهر | ✅ تم الإصلاح (PatientMedicationService.GetMedicationDetailsAsync)|
+10 | ⭐ PhaseStartDate / PhaseEndDate فارغتان | ✅ تم الإصلاح (استخدام JoinDate كـ fallback)|
+|11 | ⭐ مفاتيح ترجمة ناقصة (|SHARED.PSP_DETAIL.*) | ✅ تمت الإضافة
+|12 | ⭐ الصرف بدون وصفة (ERxID = NULL) — توكنات يتيمة | ✅ تم الإصلاح (منع الصرف بدون وصفة + إنشاء PSPeRX تلقائي)|
+|13 | ⭐ Medical Record (السجل الطبي) | ⏳ انظر 13-MEDICAL-RECORD|
 
 ### 9.3 Troubleshooting — مشاكل شائعة
 
