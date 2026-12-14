@@ -1,8 +1,8 @@
 # 06 — POINTS (نظام النقاط وروبيكا)
 
-**الإصدار:** 7.0 (Campaign Reference + Extended Beneficiaries)
-**آخر تحديث:** 21 أكتوبر 2026
-**الحالة:** ✅ Backend مكتمل — Frontend جزئي
+**الإصدار**: 8.0 (Multi-Medication + Partial Dispense + Item-Level Points) 
+**آخر تحديث**: 14 ديسمبر 2026 
+**الحالة**: ✅ Backend مكتمل (نقاط الصرف الجزئي + نقاط الزيارة قيد التنفيذ) — Frontend جزئي
 **الجمهور:** فريق التطوير + AI Assistants
 **المرجع الإلزامي:** يُقرأ قبل أي تعديل على النقاط
 
@@ -772,6 +772,9 @@ public interface IPointEngineService
 | 9 | `CONTENT_VIEWED_VIDEO` | مشاهدة فيديو تعليمي | ⏸️ مؤجل | — |
 | 10 | `CONTENT_READ_ARTICLE` | قراءة مقال تعليمي | ⏸️ مؤجل | — |
 | 11 | `CONTENT_DOWNLOADED` | تحميل ملف تعليمي | ⏸️ مؤجل | — |
+| 12 | DISPENSATION_ITEM_COMPLETED | إتمام صرف دواء واحد | عند صرف DispensationItem (Partial) | ConfirmDispensationHandler |
+| 13 | DISPENSATION_ITEM_REFILL_COMPLETED | إتمام صرف دواء واحد (Refill) | عند صرف DispensationItem مع RefillNumber > 0 | ConfirmDispensationHandler |
+| 14 | VISIT_CONFIRMED | تأكيد زيارة العيادة | عند مسح QR العيادة | ClinicVisitController |
 
 ---
 
@@ -831,34 +834,55 @@ public interface IPointEngineService
 - **`Scheme` يُحدد تلقائياً** من `campaignId` (وليس من `CaseID`).
 - **`BeneficiaryID` في `Balance`** هو `PatientProfileID` (وليس `CaseID`).
 
-#### 11.3.2 حدث `DISPENSATION_COMPLETED` (نقاط الصرف)
+#### 11.3.2 حدث DISPENSATION_COMPLETED و DISPENSATION_ITEM_COMPLETED (نقاط الصرف)
 
-```
-1. الصيدلي يضغط "تأكيد الصرف" أو "مسح QR"
+**الوضع قبل تعدد الأدوية:**
+- كان هناك `DISPENSATION_COMPLETED = 4` فقط، يُمنح مرة واحدة عند صرف التوكن ككل.
+
+**الوضع الحالي (بعد تعدد الأدوية والـ Partial Dispense):**
+
+الصرف الآن يتم على مستوى `DispensationItem` (كل دواء داخل التوكن). لذلك:
+
+1. **عند صرف دواء واحد (Partial):**
+   - يُمنح `DISPENSATION_ITEM_COMPLETED = 12` (أو `DISPENSATION_ITEM_REFILL_COMPLETED = 13` إذا `RefillNumber > 0`) لذلك الدواء.
+   - **Idempotency:** `ReferenceType = "DISPENSATION_ITEM"`, `ReferenceID = DispensationItemID`, `ActivityTypeID = 12 or 13`.
+
+2. **عند صرف كل الأدوية (FULLY_DISPENSED):**
+   - تُمنح نقاط `DISPENSATION_COMPLETED = 4` (أو `REFILL_COMPLETED = 5` إذا `RefillNumber > 0`) **مرة واحدة** للتوكن ككل.
+   - **Idempotency:** `ReferenceType = "DISPENSATION"`, `ReferenceID = DispensationID`, `ActivityTypeID = 4 or 5`.
+
+**التدفق:**
+1. الصيدلي يضغط "تأكيد الصرف" (مع `DispensationItemIDs` المحددة).
    ↓
-2. POST /api/dispense/confirm أو POST /api/dispense/scan-and-dispense
+2. `POST /api/dispense/confirm` → `ConfirmDispensationHandler`
    ↓
-3. DispenseController.ConfirmDispense / ScanAndDispense
-   ├── تحديث PSPDispensation.Status = "USED"
-   ├── حساب PSPCoverage و PatientPayment
-   └── TryAwardPointsViaOrchestratorAsync(
-         patientId: eRx.PatientID,        ← CaseID
-         programId: eRx.ProgramID,
-         activityTypeId: 4 (DISPENSATION_COMPLETED),
-         referenceType: "DISPENSATION",
-         referenceId: dispensation.DispensationID
-       )
-       ↓
-4. (نفس الخطوة 7 أعلاه) → منح النقاط
-```
+3. لكل `DispensationItem` يتم صرفه:
+   - `TryAwardPointsViaOrchestratorAsync(
+       patientId: eRx.CaseID,
+       programId: eRx.ProgramID,
+       activityTypeId: item.RefillNumber > 0 ? 13 : 12,
+       referenceType: "DISPENSATION_ITEM",
+       referenceId: item.DispensationItemID
+     )`
+   ↓
+4. إذا أصبح التوكن `FULLY_DISPENSED`:
+   - `TryAwardPointsViaOrchestratorAsync(
+       patientId: eRx.CaseID,
+       programId: eRx.ProgramID,
+       activityTypeId: dispensation.RefillNumber > 0 ? 5 : 4,
+       referenceType: "DISPENSATION",
+       referenceId: dispensation.DispensationID
+     )`
 
-#### 11.3.3 حدث `REFILL_COMPLETED` (نقاط تكرار الصرف)
+**ملاحظة:** نقاط `DISPENSATION_ITEM_COMPLETED` (12) و `DISPENSATION_ITEM_REFILL_COMPLETED` (13) **جديدة** (لم تكن موجودة في الإصدار 7.0 من الوثيقة). تمت إضافتها في `PointActivityTypeIds.cs` وفي جدول `PSPActivityTypes` عبر Seed Script.
 
-```
-(نفس DISPENSATION_COMPLETED، لكن:)
-- activityTypeId = 5 (REFILL_COMPLETED)
-- الشرط: (dispensation.RefillNumber ?? 0) > 0
-```
+#### 11.3.3 حدث REFILL_COMPLETED و DISPENSATION_ITEM_REFILL_COMPLETED (نقاط تكرار الصرف)
+
+**الوضع الحالي:**
+- `REFILL_COMPLETED = 5` يُمنح عند اكتمال صرف كل الأدوية (FULLY_DISPENSED) مع `RefillNumber > 0`.
+- `DISPENSATION_ITEM_REFILL_COMPLETED = 13` يُمنح لكل دواء يتم صرفه مع `RefillNumber > 0` (حتى لو كان الصرف جزئياً).
+
+**التدفق:** (نفس 11.3.2، لكن مع `RefillNumber > 0`).
 
 #### 11.3.4 أحداث `PATIENT_ENROLLED` و `ERX_CREATED` (نقاط التسجيل)
 
@@ -882,6 +906,32 @@ public interface IPointEngineService
        ) ← لكل eRx
 ```
 
+#### 11.3.5 حدث VISIT_CONFIRMED (نقاط الزيارة) — ⏳ قيد التنفيذ
+
+**الهدف:** منح نقاط للمريض عند تأكيد زيارته للعيادة عبر مسح QR العيادة (`ClinicProgramReferral`).
+
+**التدفق:**
+1. المريض يمسح QR العيادة (كود ثابت: عيادة + برنامج).
+   ↓
+2. `POST /api/clinic/visits/confirm` (أو ما شابه) → `ClinicVisitController`
+   ↓
+3. إنشاء سجل `ClinicVisit` (PatientProfileID, ClinicID, VisitDate, ReferralID).
+   ↓
+4. `TryAwardPointsViaOrchestratorAsync(
+       patientId: visit.PatientProfileID,
+       programId: referral.ProgramID,
+       activityTypeId: 14 (VISIT_CONFIRMED),
+       referenceType: "VISIT",
+       referenceId: visit.VisitID
+     )`
+   ↓
+5. **Idempotency:** `AnyAsync(ReferenceType = "VISIT" && ReferenceID = visit.VisitID && ActivityTypeID = 14)` قبل المنح.
+
+**ملاحظة:** هذا الحدث **لم يُنفَّذ بعد** في الكود (قيد التنفيذ). يحتاج:
+- إضافة `ActivityTypeID = 14` إلى `PointActivityTypeIds.cs` و `PSPActivityTypes` (Seed Data).
+- إضافة Endpoint `POST /api/clinic/visits/confirm`.
+- إضافة Rules في `PSPProgramPointRules` لكل برنامج (ActivityTypeID = 14).
+- 
 ---
 
 ### 11.4 تدفق الاستخدام (Redeeming Flow)
@@ -994,19 +1044,18 @@ public interface IPointEngineService
 ```
 
 ---
-
 ### 11.6 قواعد Idempotency (منع التكرار)
 
 | # | العملية | المفتاح | كيف نمنع التكرار |
-|---|---------|---------|-------------------|
-| 1 | `DAILY_DOSE_TAKEN` | `SCHEDULE/{scheduleId}` | التحقق: `AnyAsync(ReferenceType="SCHEDULE" && ReferenceID=scheduleId && ActivityTypeID=8)` |
-| 2 | `DISPENSATION_COMPLETED` | `DISPENSATION/{dispensationId}` | التحقق: `AnyAsync(ReferenceType="DISPENSATION" && ReferenceID=dispensationId && ActivityTypeID=4)` |
-| 3 | `REFILL_COMPLETED` | `DISPENSATION/{dispensationId}` | التحقق: `AnyAsync(ReferenceType="DISPENSATION" && ReferenceID=dispensationId && ActivityTypeID=5)` |
-| 4 | `PATIENT_ENROLLED` | `PATIENT/{caseId}` | التحقق: `AnyAsync(ReferenceType="PATIENT" && ReferenceID=caseId && ActivityTypeID=2)` |
-| 5 | `REDEEM_DISPENSATION` | `DISPENSATION/{dispensationId}` | التحقق: `AnyAsync(ReferenceType="DISPENSATION" && ReferenceID=dispensationId && TransactionTypeID=9)` |
-
-**⚠️ القاعدة:** أي حدث يخصم أو يمنح نقاطاً، **يجب** أن يكون له Idempotency Check.
-
+|---|---|---|---|
+| 1 | DAILY_DOSE_TAKEN | SCHEDULE/{scheduleId} | `AnyAsync(ReferenceType="SCHEDULE" && ReferenceID=scheduleId && ActivityTypeID=8)` |
+| 2 | DISPENSATION_COMPLETED | DISPENSATION/{dispensationId} | `AnyAsync(ReferenceType="DISPENSATION" && ReferenceID=dispensationId && ActivityTypeID=4)` |
+| 3 | REFILL_COMPLETED | DISPENSATION/{dispensationId} | `AnyAsync(ReferenceType="DISPENSATION" && ReferenceID=dispensationId && ActivityTypeID=5)` |
+| 4 | PATIENT_ENROLLED | PATIENT/{caseId} | `AnyAsync(ReferenceType="PATIENT" && ReferenceID=caseId && ActivityTypeID=2)` |
+| 5 | REDEEM_DISPENSATION | DISPENSATION/{dispensationId} | `AnyAsync(ReferenceType="DISPENSATION" && ReferenceID=dispensationId && TransactionTypeID=9)` |
+| ⭐ 6 | DISPENSATION_ITEM_COMPLETED | DISPENSATION_ITEM/{itemId} | `AnyAsync(ReferenceType="DISPENSATION_ITEM" && ReferenceID=itemId && ActivityTypeID=12)` |
+| ⭐ 7 | DISPENSATION_ITEM_REFILL_COMPLETED | DISPENSATION_ITEM/{itemId} | `AnyAsync(ReferenceType="DISPENSATION_ITEM" && ReferenceID=itemId && ActivityTypeID=13)` |
+| ⭐ 8 | VISIT_CONFIRMED | VISIT/{visitId} | `AnyAsync(ReferenceType="VISIT" && ReferenceID=visitId && ActivityTypeID=14)` (⏳ قيد التنفيذ) |
 ---
 
 ### 11.7 المشاكل المعروفة والحلول (Troubleshooting)
@@ -1091,7 +1140,31 @@ var targetPatient = pspPatients.FirstOrDefault(p =>
 - تحقق من `ShowRedeemCard` في `PspDetailComponent.razor`.
 
 ---
+#### مشكلة 6: "نقاط الصرف الجزئي لا تُمنح"
 
+**الأعراض:**
+- الصيدلي يصرف دواءً واحداً (Partial)، لكن النقاط لا تزيد.
+
+**الأسباب المحتملة:**
+- `ConfirmDispensationHandler` لا يزال يعتمد على `DISPENSATION_COMPLETED = 4` فقط (للتوكن ككل) ولا يمنح `DISPENSATION_ITEM_COMPLETED = 12` لكل `DispensationItem`.
+- `ActivityTypeID = 12` أو `13` غير موجود في `PSPActivityTypes`.
+- لا توجد Rules في `PSPProgramPointRules` لـ `ActivityTypeID = 12` أو `13`.
+
+**الحل:**
+1. تحقق من وجود `ActivityTypeID = 12` و `13` في `PSPActivityTypes`:
+```sql
+SELECT * FROM PSPActivityTypes WHERE ActivityTypeID IN (12, 13);
+```
+تحقق من وجود Rules:
+
+```sql
+SELECT * FROM PSPProgramPointRules WHERE ActivityTypeID IN (12, 13) AND IsActive = 1;
+```
+راجع ConfirmDispensationHandler للتأكد من أنه يستدعي TryAwardPointsViaOrchestratorAsync لكل DispensationItem (وليس للتوكن ككل فقط).
+
+
+
+---
 ### 11.8 Checklist لأي تعديل مستقبلي على نظام النقاط
 
 قبل أي تعديل على نظام النقاط، تأكد من:
@@ -1112,6 +1185,12 @@ var targetPatient = pspPatients.FirstOrDefault(p =>
 - [ ] اختبار E2E لكل حدث (Earning + Redeeming).
 - [ ] تحديث `dailydose_debug.log` (إذا لزم).
 
+- [ ] التحقق من `ActivityTypeID` الصحيح:
+  - 4 = DISPENSATION_COMPLETED (للتوكن ككل عند FULLY_DISPENSED)
+  - 5 = REFILL_COMPLETED (للتوكن ككل عند FULLY_DISPENSED + RefillNumber > 0)
+  - 12 = DISPENSATION_ITEM_COMPLETED (لكل DispensationItem)
+  - 13 = DISPENSATION_ITEM_REFILL_COMPLETED (لكل DispensationItem + RefillNumber > 0)
+  - 14 = VISIT_CONFIRMED (لتأكيد الزيارة عبر QR)
 ---
 
 ### 11.9 سجل التغييرات (Changelog)
@@ -1121,9 +1200,45 @@ var targetPatient = pspPatients.FirstOrDefault(p =>
 | 1.0 | 17 أكتوبر 2026 | الإصدار الأولي — 06-POINTS (Backend) |
 | 2.0 | 17 أكتوبر 2026 | إضافة Integration Points (5 أحداث) |
 | **3.0** | **21 أكتوبر 2026** | **إضافة "دورة حياة النقاط" (11.1-11.9) + إصلاح `PatientID → CaseID` + `DAILY_DOSE_TAKEN` + Idempotency + Troubleshooting** |
+| 4.0 | 14 ديسمبر 2026 | إضافة نشاطات جديدة: `DISPENSATION_ITEM_COMPLETED = 12` و `DISPENSATION_ITEM_REFILL_COMPLETED = 13` (نقاط الصرف الجزئي) و `VISIT_CONFIRMED = 14` (نقاط الزيارة — قيد التنفيذ). تحديث 11.2 (14 حدثاً)، 11.3.2 (نقاط الصرف الجزئي vs الكامل)، 11.3.3 (Refill للـ Item)، 11.3.5 (نقاط الزيارة)، 11.6 (Idempotency لـ DISPENSATION_ITEM و VISIT)، 11.7 (مشكلة 6: نقاط الصرف الجزئي لا تُمنح)، 11.8 (Checklist). |
 
 ---
+### 11.10 نقاط الزيارة (Visit Points) — ⏳ قيد التنفيذ
 
+#### الهدف
+منح نقاط للمريض عند تأكيد زيارته للعيادة عبر مسح QR العيادة (`ClinicProgramReferral`). هذا الحدث يشجع المرضى على الحضور المنتظم للعيادة، ويدعم الالتزام بالبرنامج.
+
+#### التدفق
+1. المريض يمسح QR العيادة (كود ثابت: عيادة + برنامج).
+   ↓
+2. `POST /api/clinic/visits/confirm` (جديد) → `ClinicVisitController`
+   ↓
+3. إنشاء سجل `ClinicVisit` (`PatientProfileID`, `ClinicID`, `VisitDate`, `ReferralID`).
+   ↓
+4. `TryAwardPointsViaOrchestratorAsync(
+       patientId: visit.PatientProfileID,
+       programId: referral.ProgramID,
+       activityTypeId: 14 (VISIT_CONFIRMED),
+       referenceType: "VISIT",
+       referenceId: visit.VisitID
+     )`
+   ↓
+5. **Idempotency:** `AnyAsync(ReferenceType = "VISIT" && ReferenceID = visit.VisitID && ActivityTypeID = 14)` قبل المنح.
+
+#### المطلوب في الكود (⏳ لم يُنفَّذ بعد)
+- [ ] إضافة `ActivityTypeID = 14` إلى `PointActivityTypeIds.cs`.
+- [ ] إضافة `VISIT_CONFIRMED` إلى `PSPActivityTypes` (Seed Data).
+- [ ] إضافة Endpoint `POST /api/clinic/visits/confirm`.
+- [ ] إضافة `TryAwardPointsViaOrchestratorAsync` في `ClinicVisitController`.
+- [ ] إضافة Rules في `PSPProgramPointRules` لكل برنامج (ActivityTypeID = 14).
+- [ ] إضافة Idempotency Check.
+- [ ] اختبار E2E.
+
+#### ملاحظة
+- هذا الحدث **جديد** ولم يكن موجوداً في الإصدار 7.0 من الوثيقة.
+- ميزة "تسجيل الزيارة عبر QR" موجودة بالفعل في الكود (كجزء من `ClinicProgramReferral`)، ولكن ربطها بنظام النقاط لم يُنفَّذ بعد.
+  ---
+  
 **© 2026 RubikCare — للاستخدام الداخلي**
 
 **نهاية وثيقة `06-POINTS` ✅**
