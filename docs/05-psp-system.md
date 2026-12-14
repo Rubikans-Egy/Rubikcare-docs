@@ -1160,26 +1160,26 @@ if (programMedications.Any())
 
 ### 11.1 Roadmap المُتبقي
 
-# | المهمة | الأولوية | الحالة
----|---|---|---
-1 | إكمال Patient Mobile (Token) | 🔴 | ✅ مكتمل
-2 | حل مشكلة POST api/psp/entry (ربط الدعوة) | 🔴 | ✅ مكتمل
-3 | MyInvitationsPage (سجل الدعوات) | 🟠 | ✅ مكتمل (للمندوبين)
-4 | تعديل GetMyDoctors (USED فقط) | 🟠 | ⏳ مؤجل (13-MEDICAL-RECORD)
-5 | حذف programs-temp | 🟠 | ✅ مكتمل
-6 | حذف Unsubscribe المكرر | 🟠 | ✅ مكتمل
-7 | ربط PharmaciesCount | 🟡 | ❌ مفتوح
-8 | PSPStep3_RequiredTests.razor (UI) | 🟠 | ❌ مفتوح
-9 | ربط PROGRAM_COMPLETED | 🟠 | ⏸️ مؤجل (نقاط)
-10 | ربط LAB_TEST_UPLOADED | 🟠 | ✅ منفذ — يحتاج مراجعة/اختبار
-11 | تحسين PSPEnrollmentService → UseCase | 🟡 | ❌ مفتوح
-12 | ⭐ إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR (ClinicProgramReferral) | 🔴 | ❌ لم يبدأ (متبقي حاسم — انظر 12.7)
-13 | ⭐ Medical Record (السجل الطبي) | 🟠 | ⏳ انظر 13-MEDICAL-RECORD
-14 | ⭐ منع الصرف بدون وصفة (ERxID = NULL) | 🔴 | ✅ تم الإصلاح
-15 | ⭐ Idempotency Check لتوليد التوكنات | 🔴 | ✅ تم الإصلاح
-16 | ⭐ حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage) | 🔴 | ✅ تم الإصلاح
-17 | ⭐ PhaseStartDate / PhaseEndDate (JoinDate fallback) | 🟠 | ✅ تم الإصلاح
-18 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | 🟡 | ✅ تمت الإضافة
+|# | المهمة | الأولوية | الحالة|
+|---|---|---|---|
+|1 | إكمال Patient Mobile (Token) | 🔴 | ✅ مكتمل|
+|2 | حل مشكلة POST api/psp/entry (ربط الدعوة) | 🔴 | ✅ مكتمل|
+|3 | MyInvitationsPage (سجل الدعوات) | 🟠 | ✅ مكتمل (للمندوبين)|
+|4 | تعديل GetMyDoctors (USED فقط) | 🟠 | ⏳ مؤجل (13-MEDICAL-RECORD)|
+|5 | حذف programs-temp | 🟠 | ✅ مكتمل|
+|6 | حذف Unsubscribe المكرر | 🟠 | ✅ مكتمل|
+|7 | ربط PharmaciesCount | 🟡 | ❌ مفتوح|
+|8 | PSPStep3_RequiredTests.razor (UI) | 🟠 | ❌ مفتوح|
+|9 | ربط PROGRAM_COMPLETED | 🟠 | ⏸️ مؤجل (نقاط)|
+|10 | ربط LAB_TEST_UPLOADED | 🟠 | ✅ منفذ — يحتاج مراجعة/اختبار|
+|11 | تحسين PSPEnrollmentService → UseCase | 🟡 | ❌ مفتوح|
+|12 | ⭐ إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR (ClinicProgramReferral) | 🔴 | ❌ لم يبدأ (متبقي حاسم — انظر 12.7)|
+|13 | ⭐ Medical Record (السجل الطبي) | 🟠 | ⏳ انظر 13-MEDICAL-RECORD|
+|14 | ⭐ منع الصرف بدون وصفة (ERxID = NULL) | 🔴 | ✅ تم الإصلاح|
+|15 | ⭐ Idempotency Check لتوليد التوكنات | 🔴 | ✅ تم الإصلاح|
+|16 | ⭐ حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage) | 🔴 | ✅ تم الإصلاح|
+|17 | ⭐ PhaseStartDate / PhaseEndDate (JoinDate fallback) | 🟠 | ✅ تم الإصلاح|
+|18 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | 🟡 | ✅ تمت الإضافة|
 
 ### 11.2 الاعتمادات
 
