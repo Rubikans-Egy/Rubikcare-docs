@@ -1,7 +1,7 @@
 
 # 05 — PSP (نظام برامج دعم المرضى)
 
-**الإصدار:** 3.0 (Unified Edition)
+**الإصدار:** 3.1 (Unified Edition)
 **آخر تحديث:** 8 ديسمبر 2026
 **الحالة:** ✅ مرجع شامل — يدمج 07 + User Flow + الكود الفعلي
 **الجمهور:** فريق التطوير + AI Assistants
@@ -141,7 +141,7 @@ text
 |---|---------|-------|
 | **R1** | **لا تنشئ `PSPPatient` جديداً إذا كان `PatientProfileID` موجوداً.** | هذا هو أصل الفوضى. استخدم `Participations` للتعدد. |
 | **R2** | **استخدم `PatientProfileID` (وليس `CaseID` أو `PatientID`) للبحث عن "الشخص".** | `CaseID` يمثل "حالة"، وليس "شخصاً". |
-| **R3** | **في `PointsContext`، استخدم `CaseID` كـ `BeneficiaryID` (لأن `EarnPointsHandler` يعتمد عليه).** | هذا هو التصميم الحالي. |
+| **R3** | في PointsContext، الحقل `CaseID` يحمل قيمة `PatientProfileID` (وليس `CaseID` من `PSPPatient`). | هذا هو التصميم الحالي  06-POINTS §11.1.3. |
 | **R4** | **`PSPPatient.ParticipationID` يشير إلى "أول مشاركة" فقط (موروث).** | لا تعتمد عليه للبحث عن "كل المشاركات". استخدم `PSPParticipations` مباشرة. |
 | **R5** | **في `GetUserActivePrograms`، لا تتخطى البرنامج إذا لم يجد `eRx` أو `Dispensation`.** | البرنامج موجود حتى لو لم يُصرف بعد. |
 
@@ -152,7 +152,7 @@ UpdateScheduleStatusAsync
 ↓
 TryAwardDailyDosePointsAsync
 ├── جلب PSPPatient (CaseID=1083, ProgramID=1)
-├── بناء PointsContext (CaseID=15, OrganizationID=1267)
+├── بناء PointsContext (CaseID=15 [= PatientProfileID], OrganizationID=1267)
 └── AwardByCampaignAsync(campaignId=1, ...)
 ↓
 Scheme 1 (PSP.CUP)
@@ -187,7 +187,7 @@ EarnPointsHandler
 | **Migrations** | `20261021XXXXXX_RenamePatientIdToCaseId.cs` |
 | **Shared.UI** | `PspDetailComponent.razor`, `MedicationSchedulePage.razor`, `PspEntry.razor` |
 
-```
+
 ## 🎯 الجزء الثاني: نظام مراحل خطة الصرف (Phase System)
 
 ### 2.1 الهدف
@@ -201,7 +201,7 @@ EarnPointsHandler
 
 ### 2.2 السيناريو
 
-```
+
 برنامج: علاج السكري
   └── خطة الصرف: "الخطة الأساسية"
         ├── المرحلة الأولى (0-3 شهور)
@@ -210,7 +210,7 @@ EarnPointsHandler
         └── المرحلة الثانية (3-6 شهور)
               ├── Metformin — 3 علبة/شهر — 4 مرات يومياً
               └── Glimepiride — 1 علبة/شهر — 1 مرة يومياً
-```
+
 
 ### 2.3 الكيانات
 
@@ -359,7 +359,8 @@ ConsentText = dto.ConsentText ?? "أوافق على مشاركة هذا التح
 **⚠️ شركة الدواء ترى التحاليل — بدون بيانات المريض الشخصية.**
 
 ```csharp
-PatientAnonymousId = $"PAT-{r.PatientID:D6}",
+PatientAnonymousId = $"PAT-{r.CaseID:D6}",
+
 PatientAge = CalculateAge(...),
 PatientGender = ...,
 // ❌ لا اسم، لا هاتف
@@ -489,22 +490,38 @@ ShowToPharma
 
 ### 4.4 تدفق المريض (Patient)
 
-> **الدور:** يستقبل دعوة من الطبيب، ويحصل على الدواء من الصيدلية.
+الدور: يستقبل دعوة من الطبيب (أو يمسح QR العيادة)، ويحصل على الدواء من الصيدلية.
 
-| الخطوة | الوصف | المسؤول | الصفحة / API |
-|:---:|---|:---:|---|
-| **1** | استلام كود الدعوة من الطبيب | `المريض` | يدويًا |
-| **2** | تحميل تطبيق RubikCare | `المريض` | — |
-| **3** | إنشاء حساب (تسجيل) | `المريض` | `RegisterPage` |
-| **4** | تسجيل الدخول | `المريض` | `LoginPage` |
-| **5** | إدخال كود الدعوة للبحث عن برنامج PSP | `المريض` | `PspEntryPage` |
-| **6** | الاشتراك في البرنامج | `النظام` | `POST api/psp/entry` |
-| **7** | استلام رمز الصرف (TokenCode) | `النظام` | Response من `api/psp/entry` |
-| **8** | مشاركة رمز الصرف مع الصيدلي | `المريض` | يدويًا |
-| **9** | فتح صفحة التذكيرات (بعد تأكيد الصرف) | `المريض` | `MedicationScheduleFlow` |
-| **10** | تعيين موعد الجرعة الأولى | `المريض` | `MedicationScheduleFlow` |
-| **11** | توليد مواعيد الصرف التالية تلقائيًا | `النظام` | تلقائيًا |
+#### المسار الأول: الاشتراك عبر دعوة فردية (`PSPInvitation`)
+الخطوة | الوصف | المسؤول | الصفحة / API
+---|---|---|---
+1 | استلام كود الدعوة من الطبيب | المريض | يدويًا
+2 | تحميل تطبيق RubikCare | المريض | —
+3 | إنشاء حساب (تسجيل) | المريض | RegisterPage
+4 | تسجيل الدخول | المريض | LoginPage
+5 | إدخال كود الدعوة للبحث عن برنامج PSP | المريض | PspEntryPage
+6 | الاشتراك في البرنامج | النظام | POST api/psp/entry
+7 | استلام رمز الصرف (TokenCode) | النظام | Response من api/psp/entry
+8 | مشاركة رمز الصرف مع الصيدلي | المريض | يدويًا
+9 | فتح صفحة التذكيرات (بعد تأكيد الصرف) | المريض | MedicationScheduleFlow
+10 | تعيين موعد الجرعة الأولى | المريض | MedicationScheduleFlow
+11 | توليد مواعيد الصرف التالية تلقائيًا | النظام | تلقائيًا
 
+#### المسار الثاني: الاشتراك عبر QR الموحد (`ClinicProgramReferral`) ⭐ جديد
+الخطوة | الوصف | المسؤول | الصفحة / API
+---|---|---|---
+1 | مسح QR العيادة (كود ثابت: عيادة + برنامج) | المريض | PspEntryPage (كاميرا)
+2 | النظام يتعرف على العيادة والبرنامج تلقائياً | النظام | POST api/psp/entry (مع كود REF-)
+3 | الاشتراك في البرنامج (إنشاء PSPPatient + PSParticipation) | النظام | HandleClinicReferralEntry
+4 | ⭐ إنشاء PSPeRX + PSPeRXItems تلقائياً | النظام | (مطلوب — انظر 12.7)
+5 | فتح صفحة تفاصيل البرنامج (PspDetailComponent) | المريض | PspDetailComponent
+6 | استعراض الأدوية المستحقة (تبويب "خطة الصرف" / MedicineGuidePage) | المريض | MedicineGuidePage
+7 | اختيار الأدوية وتوليد توكن الصرف | المريض | POST api/dispense/generate-token
+8 | عرض QR / TokenCode | المريض | QR Modal
+9 | مشاركة التوكن مع الصيدلي | المريض | Share / Copy / Send
+10 | (اختياري) تطبيق النقاط على التوكن | المريض | POST api/dispense/apply-points
+
+🔚
 🔚 **نهاية تدفق المريض**
 
 ### 4.5 حالات الدعوة (Invitation Status)
@@ -537,15 +554,21 @@ WHERE ParticipationID = @ParticipationId;
 
 **⚠️ خطأ إملائي مُكتشف:** `ResultingParticipationParticipationID` — مكرر "Participation" مرتين. الصحيح: `ResultingParticipationID`.
 
+
 ### 4.7 المهام الفنية المطلوبة
 
-| المهمة | الوصف | الحالة |
-|--------|-------|:---:|
-| تحديث `POST api/psp/entry` | ربط الدعوة بالمشاركة تلقائيًا | ❌ غير مكتمل |
-| تحديث `POST api/rep/invitations/create` | توليد كود دعوة صالح | ✅ مكتمل |
-| إنشاء صفحة `MyNetworkPage` | شبكة المندوب | ✅ مكتمل |
-| إنشاء صفحة `MyInvitationsPage` | سجل الدعوات | ❌ لم تبدأ |
-| تعديل `GetMyDoctors` و `GetMyPharmacies` | قراءة الدعوات ذات الحالة `USED` | ❌ تحتاج تعديل |
+المهمة | الوصف | الحالة
+---|---|---
+تحديث POST api/psp/entry | ربط الدعوة بالمشاركة تلقائيًا | ✅ مكتمل
+تحديث POST api/rep/invitations/create | توليد كود دعوة صالح | ✅ مكتمل
+إنشاء صفحة MyNetworkPage | شبكة المندوب | ✅ مكتمل
+إنشاء صفحة MyInvitationsPage | سجل الدعوات (للمندوبين) | ✅ مكتمل
+تعديل GetMyDoctors و GetMyPharmacies | قراءة الدعوات ذات الحالة USED | ⏳ مؤجل (انظر 13-MEDICAL-RECORD)
+إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR | انظر القسم 12.7 | ❌ لم يبدأ (متبقي حاسم)
+```
+
+---
+
 
 ---
 # [#61] 📘 `05-PSP` — v2.0 (Part 2)
@@ -624,10 +647,11 @@ private async Task TryAwardPointsViaOrchestratorAsync(
         if (organizationId == null) return;
 
         // 3. بناء PointsContext
+        // ⭐ ملاحظة: CaseID في PointsContext يحمل قيمة PatientProfileID (وليس CaseID من PSPPatient)
         var context = new PointsContext
         {
             OrganizationID = organizationId.Value,
-            PatientID = patient.PatientID,
+            CaseID = patient.PatientProfileID,   // ⭐ PatientProfileID (وليس patient.PatientID)
             UserID = patient.PatientProfileID
         };
 
@@ -647,6 +671,9 @@ private async Task TryAwardPointsViaOrchestratorAsync(
     }
 }
 ```
+
+---
+
 
 **⚠️ معزول:** أي فشل في النقاط **لا يُفشل** العملية الأصلية.
 
@@ -918,17 +945,22 @@ PSP/
 
 ### 9.2 المشاكل المعروفة
 
-**⚠️ من `23-TECHNICAL_DEBT`:**
-
-| # | المشكلة | الحالة |
-|:-:|:---|:---:|
-| 1 | `POST api/psp/entry` — لا يربط الدعوة بالمشاركة | ❌ مفتوح |
-| 2 | `ResultingParticipationParticipationID` — خطأ إملائي | ❌ مفتوح |
-| 3 | `programs-temp` + `program-details-temp` — endpoints مؤقتة | ⚠️ تحتاج حذف |
-| 4 | `Unsubscribe` مكرر (في `Enrollment.cs` + `Unsubscribe.cs`) | ⚠️ تضارب |
-| 5 | `PharmaciesCount` Hardcoded في `patientdetails` | ⚠️ يحتاج ربط |
-| 6 | `PSPStep3_RequiredTests.razor` — قد لا يكون موجوداً | ⚠️ يحتاج تحقق |
-| 7 | `PSPEnrollmentService` يستدعي `IGenericService<T>` (LVL 2) | ⚠️ يحتاج UseCase |
+# | المشكلة | الحالة
+---|---|---
+1 | POST api/psp/entry — لا يربط الدعوة بالمشاركة | ✅ تم الإصلاح (يدعم ClinicProgramReferral)
+2 | ResultingParticipationParticipationID — خطأ إملائي | ✅ تم الإصلاح
+3 | programs-temp + program-details-temp — endpoints مؤقتة | ✅ تم الحذف
+4 | Unsubscribe مكرر (في Enrollment.cs + Unsubscribe.cs) | ✅ تم الإصلاح
+5 | PharmaciesCount Hardcoded في patientdetails | ❌ مفتوح
+6 | PSPStep3_RequiredTests.razor — قد لا يكون موجوداً | ❌ مفتوح
+7 | PSPEnrollmentService يستدعي IGenericService<T> (LVL 2) | ❌ مفتوح
+8 | ⭐ توليد توكنات متعددة لنفس المريض (بدون Idempotency) | ✅ تم الإصلاح (الفحص المسبق في GenerateDispensationTokenHandler)
+9 | ⭐ الأسعار (UnitPrice, PatientPayment, PSPCoverage) لا تظهر | ✅ تم الإصلاح (PatientMedicationService.GetMedicationDetailsAsync)
+10 | ⭐ PhaseStartDate / PhaseEndDate فارغتان | ✅ تم الإصلاح (استخدام JoinDate كـ fallback)
+11 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | ✅ تمت الإضافة
+12 | ⭐ الصرف بدون وصفة (ERxID = NULL) — توكنات يتيمة | ✅ تم الإصلاح (منع الصرف بدون وصفة + إنشاء PSPeRX تلقائي)
+13 | ⭐ Medical Record (السجل الطبي) | ⏳ انظر 13-MEDICAL-RECORD
+```
 
 ### 9.3 Troubleshooting — مشاكل شائعة
 
@@ -974,11 +1006,77 @@ SELECT * FROM PSPProgramPointSchemes WHERE SourceEntityID = @ProgramId;
   - إضافة `PhaseID` (لتسجيل المرحلة النشطة وقت التوليد).
   - إضافة `DispensationItems` (Navigation Property).
 
-### 10.3 منطق توليد التوكن (`GenerateDispensationTokenHandler`)
-تم إعادة كتابة المنطق ليدعم حالتين:
-1. **وجود `PSPeRX`:** يتم قراءة الأدوية من `PSPeRXItems` (التي اختارها الطبيب).
-2. **عدم وجود `PSPeRX` (مريض عبر QR):** يتم قراءة الأدوية مباشرة من `PSPDispensationPlanPhaseMedications` (كل أدوية المرحلة النشطة).
-- **تحديد المستحق:** يتم حساب `NextDueDate` لكل دواء بناءً على `RefillIntervalDays` وآخر تاريخ صرف (من `PSPDispensationItems`).
+### 10.3 منطق توليد التوكن (GenerateDispensationTokenHandler)
+
+تم إعادة كتابة المنطق ليدعم الحالات التالية:
+
+#### 10.3.1 منع الصرف بدون وصفة (eRx = null)
+- لا يمكن توليد توكن صرف بدون وجود `PSPeRX` نشطة.
+- إذا لم توجد وصفة، يُرجع الـ Handler خطأً: `"لا توجد وصفة طبية نشطة. يرجى مراجعة العيادة لإنشاء وصفة."`
+- **الاستثناء (للمشتركين القدامى):** إذا لم توجد وصفة، يقوم الـ Handler بإنشاء `PSPeRX` + `PSPeRXItems` تلقائياً من `PSPProgramMedication` (بعد التحقق من وجود `Participation` نشطة)، ثم يكمل توليد التوكن. (هذا حل مؤقت — انظر 12.7 للمنطق النهائي).
+
+#### 10.3.2 الفحص المسبق (Idempotency Check)
+- قبل إنشاء أي توكن جديد، يتحقق الـ Handler من وجود توكن نشط لنفس `ERxID`:
+```csharp
+var activeToken = await _dbFactory.ExecuteReadOnlyAsync(async ctx => {
+    var db = (DbContext)ctx;
+    return await db.Set<PSPDispensation>()
+        .AsNoTracking()
+        .Where(d => d.ERxID == eRx.ERxID)
+        .Where(d => d.TokenUsed == false && d.TokenExpiryDate > DateTime.UtcNow
+                 && (d.Status == "GENERATED" || d.Status == "PENDING_APPROVAL" || d.Status == "APPROVED"))
+        .OrderByDescending(d => d.CreatedDate)
+        .FirstOrDefaultAsync();
+});
+```
+- إذا وُجد توكن نشط، يُرجع نفس التوكن (مع رسالة توضيحية) ولا ينشئ توكن جديد.
+
+#### 10.3.3 تحديد المصدر (eRxItems فقط)
+- بعد منع الصرف بدون وصفة، المصدر الوحيد للأدوية هو `PSPeRXItems`:
+```csharp
+var eRxItems = await _dbFactory.ExecuteReadOnlyAsync(async ctx => {
+    var db = (DbContext)ctx;
+    return await db.Set<PSPeRXItem>()
+        .AsNoTracking()
+        .Where(i => i.ERxID == eRx.ERxID && i.IsActive)
+        .ToListAsync();
+});
+```
+- **لا** يتم قراءة الأدوية من `PSPDispensationPlanPhaseMedications` مباشرة (إلا في حالة إنشاء الوصفة التلقائية للمشتركين القدامى).
+
+#### 10.3.4 فلترة الأدوية المختارة
+- إذا تم تمرير `SelectedProgramMedicationIds` في الـ Command، يتم فلترة `eRxItems` بناءً عليها.
+
+#### 10.3.5 تحديد الأدوية المستحقة (NextDueDate)
+- لكل دواء في `eRxItems`، يتم حساب `NextDueDate` بناءً على `RefillIntervalDays` وآخر تاريخ صرف (`PSPDispensationItems.DispenseDate`):
+```csharp
+var baseDate = lastDispensed ?? participation.JoinDate;
+var nextDue = baseDate.AddDays(source.RefillIntervalDays);
+if (today >= nextDue) { dueItems.Add(...); }
+```
+- إذا لم توجد أدوية مستحقة، يُرجع الـ Handler خطأً مع أقرب تاريخ استحقاق.
+
+#### 10.3.6 حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage)
+- لكل دواء مستحق، يتم جلب `MedicinePrice` من `PSPProgramMedication.Medication`.
+- يتم حساب `PatientPayment` و `PSPCoverage` بناءً على `SupportType`:
+  - **PERCENTAGE:** `PatientPayment = UnitPrice * (1 - SupportValue / 100)`، `PSPCoverage = UnitPrice - PatientPayment`.
+  - **FIXED:** `PSPCoverage = SupportValue`، `PatientPayment = Math.Max(0, UnitPrice - PSPCoverage)`.
+- يتم حفظ هذه القيم في `PSPDispensationItems` (UnitPrice, PatientPayment, PSPCoverage).
+
+#### 10.3.7 خصم النقاط (PointsToRedeem)
+- إذا تم تمرير `PointsToRedeem > 0`:
+  - يتحقق الـ Handler من `PSPProgramPointScheme` و `PSPProgramPointBalance`.
+  - يخصم النقاط من الرصيد (مع `UPDLOCK, ROWLOCK`).
+  - يحسب `DiscountAmount = PointsToRedeem * MonetaryValuePerPoint`.
+  - يُنشئ `PSPProgramPointTransaction` بنوع `RedeemDispensation` (TransactionTypeID = 9).
+  - **Idempotency:** يتحقق من `AnyAsync(ReferenceType == "DISPENSATION" && ReferenceID == dispensation.DispensationID && TransactionTypeID == RedeemDispensation)` قبل الخصم.
+
+#### 10.3.8 حساب الإحصائيات
+- `ItemCount = result.Items.Count`
+- `TotalOriginalPrice = Σ (UnitPrice × PlannedQuantity)`
+- `TotalPatientPays = Σ PatientPayment`
+- `TotalPSPCoverage = Σ PSPCoverage`
+
 
 ### 12.4 منطق الصرف الجزئي (`ConfirmDispense`)
 - الـ Endpoint `POST /api/dispense/confirm` أصبح يستقبل `List<int> DispensationItemIDs`.
@@ -998,24 +1096,91 @@ SELECT * FROM PSPProgramPointSchemes WHERE SourceEntityID = @ProgramId;
 - `CreatePrescriptionAsync` يفصل بين `SupportedItems` (من `PhaseMedication`) و `UnsupportedItems` (أدوية عادية).
 
 ---
+### 12.7 إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR (ClinicProgramReferral)
+
+#### المشكلة الحالية
+عند اشتراك المريض عبر كود QR الثابت للعيادة (`ClinicProgramReferral`)، يتم إنشاء `PSPPatient` و `PSPParticipation`، ولكن **لا يتم إنشاء `PSPeRX`**. هذا يعني أن المريض لا يستطيع توليد توكن صرف (لأن النظام يمنع الصرف بدون وصفة).
+
+#### الحل المطلوب
+عند نجاح الاشتراك عبر `HandleClinicReferralEntry` في `PspController.cs`، يجب إضافة المنطق التالي (بعد إنشاء `PSPPatient` وقبل إرجاع النتيجة):
+
+```csharp
+// ⭐ إنشاء PSPeRX تلقائياً للمشترك الجديد
+var programMedications = await _dbFactory.ExecuteReadOnlyAsync(async ctx => {
+    var db = (DbContext)ctx;
+    return await db.Set<PSPProgramMedication>()
+        .AsNoTracking()
+        .Where(pm => pm.ProgramID == programId)
+        .ToListAsync();
+});
+
+if (programMedications.Any())
+{
+    var newERx = new PSPeRX
+    {
+        ERxCode = $"PSP-ERX-{DateTime.Now:yyyyMMdd}-{Guid.NewGuid().ToString("N").Substring(0, 6).ToUpper()}",
+        CaseID = newCaseId,
+        DoctorID = referringDoctorId ?? 0,
+        ProgramID = programId,
+        ClinicID = clinicId,
+        MedicationID = null,
+        Dosage = "حسب إرشادات البرنامج",
+        Frequency = "حسب إرشادات البرنامج",
+        TotalQuantity = programMedications.Sum(pm => pm.MaxQuantityPerPatient ?? 1),
+        Status = "ACTIVE",
+        IsActive = true,
+        PrescriptionDate = DateTime.UtcNow,
+        Notes = "تم إنشاؤها تلقائياً عند الاشتراك عبر QR"
+    };
+    // حفظ الوصفة + PSPeRXItems
+}
+```
+## 🆕 الجزء الثاني عشر: Medical Record (السجل الطبي)
+
+> **ملاحظة:** هذا القسم سيتم توثيقه بشكل منفصل في وثيقة `13-MEDICAL-RECORD.md`. هذا ملخص للمتطلبات.
+
+### 12.1 الهدف
+توفير صفحة "السجل الطبي" للمريض تحتوي على:
+1. **سجل الوصفات:** عرض `Prescription` + `PSPeRX`.
+2. **سجل التحاليل والملفات الطبية:** عرض `PSPTestResult` + المرفقات.
+3. **الأدوية المفضلة:** جدول جديد `PatientFavoriteMedications` (إضافة/حذف).
+4. **قائمة مقدمي الخدمة الطبية:** العيادة الداعية، الصيدليات المختارة، مع إمكانية إضافة/حذف.
+5. **مشاركة السجل الطبي:** إمكانية مشاركة السجل كله أو بعضه مع عيادة عند الحجز.
+
+### 12.2 المكونات المطلوبة
+- صفحة جديدة `MedicalRecordPage.razor` (في `Shared.UI`).
+- زر في القائمة الجانبية (MAUI) أو في `Dashboard` (Quick Action).
+- Endpoints جديدة في `MedicalRecordController`.
+
+### 12.3 الحالة الحالية
+- ⏳ لم يبدأ.
+- **يُوثَّق بشكل منفصل** في `13-MEDICAL-RECORD.md`.
+
 
 ## 📌 الجزء الحادي عشر: Roadmap + روابط
 
 ### 11.1 Roadmap المُتبقي
 
-| # | المهمة | الأولوية | الحالة |
-|:-:|:---|:---:|:---:|
-| 1 | **إكمال Patient Mobile (Token)** | 🔴 | 🟡 |
-| 2 | **حل مشكلة `POST api/psp/entry`** (ربط الدعوة) | 🔴 | ❌ |
-| 3 | **`MyInvitationsPage`** (سجل الدعوات) | 🟠 | ❌ |
-| 4 | **تعديل `GetMyDoctors`** (USED فقط) | 🟠 | ❌ |
-| 5 | **حذف `programs-temp`** | 🟠 | ❌ |
-| 6 | **حذف `Unsubscribe` المكرر** | 🟠 | ❌ |
-| 7 | **ربط `PharmaciesCount`** | 🟡 | ❌ |
-| 8 | **`PSPStep3_RequiredTests.razor`** (UI) | 🟠 | ⚠️ |
-| 9 | **ربط `PROGRAM_COMPLETED`** | 🟠 | ⏸️ |
-| 10 | **ربط `LAB_TEST_UPLOADED`** | 🟠 | ⏸️ |
-| 11 | **تحسين `PSPEnrollmentService` → UseCase** | 🟡 | ❌ |
+# | المهمة | الأولوية | الحالة
+---|---|---|---
+1 | إكمال Patient Mobile (Token) | 🔴 | ✅ مكتمل
+2 | حل مشكلة POST api/psp/entry (ربط الدعوة) | 🔴 | ✅ مكتمل
+3 | MyInvitationsPage (سجل الدعوات) | 🟠 | ✅ مكتمل (للمندوبين)
+4 | تعديل GetMyDoctors (USED فقط) | 🟠 | ⏳ مؤجل (13-MEDICAL-RECORD)
+5 | حذف programs-temp | 🟠 | ✅ مكتمل
+6 | حذف Unsubscribe المكرر | 🟠 | ✅ مكتمل
+7 | ربط PharmaciesCount | 🟡 | ❌ مفتوح
+8 | PSPStep3_RequiredTests.razor (UI) | 🟠 | ❌ مفتوح
+9 | ربط PROGRAM_COMPLETED | 🟠 | ⏸️ مؤجل (نقاط)
+10 | ربط LAB_TEST_UPLOADED | 🟠 | ✅ منفذ — يحتاج مراجعة/اختبار
+11 | تحسين PSPEnrollmentService → UseCase | 🟡 | ❌ مفتوح
+12 | ⭐ إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR (ClinicProgramReferral) | 🔴 | ❌ لم يبدأ (متبقي حاسم — انظر 12.7)
+13 | ⭐ Medical Record (السجل الطبي) | 🟠 | ⏳ انظر 13-MEDICAL-RECORD
+14 | ⭐ منع الصرف بدون وصفة (ERxID = NULL) | 🔴 | ✅ تم الإصلاح
+15 | ⭐ Idempotency Check لتوليد التوكنات | 🔴 | ✅ تم الإصلاح
+16 | ⭐ حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage) | 🔴 | ✅ تم الإصلاح
+17 | ⭐ PhaseStartDate / PhaseEndDate (JoinDate fallback) | 🟠 | ✅ تم الإصلاح
+18 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | 🟡 | ✅ تمت الإضافة
 
 ### 11.2 الاعتمادات
 
@@ -1045,7 +1210,7 @@ SELECT * FROM PSPProgramPointSchemes WHERE SourceEntityID = @ProgramId;
 | **1.0** | **أكتوبر 2026** | الإصدار الأولي — `USERS STEP FLOW` |
 | **2.0** | **17 أكتوبر 2026** | **`05-PSP` v2.0** — دمج `07` + User Flow + Tests System + Phase System + Points Integration 
 | **3.0** | **8 ديسمبر 2026** | **`05-PSP` v3.0 (Multi-Medication & Partial Dispense)** — إضافة جدول `PSPDispensationItems`، تعديل الكيانات (`PSPeRX`, `PSPeRXItem`, `PSPDispensation`) لدعم تعدد الأدوية والمراحل، إعادة كتابة `GenerateDispensationTokenHandler` لدعم حالة وجود/عدم وجود `PSPeRX`، تعديل `ConfirmDispense` لدعم الصرف الجزئي (Partial) والنقاط لكل دواء (ActivityTypeIDs 12, 13)، وإضافة `CaseManagementPage` (واجهة العيادة). ||
-
+| 3.1 | 14 ديسمبر 2026 | تحديثات ما بعد الجلسات: منع الصرف بدون وصفة (ERxID = NULL)، Idempotency Check لتوليد التوكنات، حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage) في PatientMedicationService، استخدام JoinDate كـ fallback للتواريخ، إضافة مفاتيح ترجمة ناقصة، تحديث Roadmap (إنجاز MyInvitationsPage، حذف programs-temp، إلخ)، توضيح CaseID = PatientProfileID في PointsContext، إضافة قسم 12.7 (إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR)، وإضافة قسم 13 (Medical Record). |
 ---
 
 **© 2026 RubikCare — للاستخدام الداخلي**
