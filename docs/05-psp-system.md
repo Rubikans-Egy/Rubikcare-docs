@@ -2,7 +2,7 @@
 # 05 — PSP (نظام برامج دعم المرضى)
 
 **الإصدار:** 3.1 (Unified Edition)
-**آخر تحديث:** 14 ديسمبر 2026
+**آخر تحديث:** 16 ديسمبر 2026
 **الحالة:** ✅ مرجع شامل — يدمج 07 + User Flow + الكود الفعلي
 **الجمهور:** فريق التطوير + AI Assistants
 
@@ -71,6 +71,13 @@ RubikCare.Domain\Entities\PSP\
 └── Patient\
     └── PSPAdverseEvent.cs
 ```
+### 1.1.1 الكيانات الجديدة (Multi-Medication & Partial Dispense)
+
+| الكيان | الموقع | الدور |
+|---|---|---|
+| `PSPDispensationItem` | `Domain/Entities/PSP/Core/` | تفاصيل صرف دواء واحد داخل توكن. يحتوي: `DispensationItemID`, `DispensationID`, `ERxItemID` (nullable), `ProgramMedicationID`, `PlannedQuantity`, `QuantityDispensed`, `UnitPrice`, `TotalAmount`, `PatientPayment`, `PSPCoverage`, `Status` (PENDING/DISPENSED), `DispenseDate`, `PharmacyID`, `PharmacistID` |
+| `PSPeRXItem` | `Domain/Entities/PSP/Core/` | تفاصيل دواء داخل وصفة الدعم. يحتوي: `ERxItemID`, `ERxID`, `ProgramMedicationID`, `Dosage`, `Frequency`, `Instructions`, `Quantity`, `RefillIntervalDays` (Snapshot من PhaseMedication), `IsOverridden`, `OverrideTimesPerDay`, `OverrideQuantityPerDispense`, `IsActive` |
+| `ClinicProgramReferral` | `Domain/Entities/Clinic/` | كود إحالة ثابت للعيادة (ClinicID + ProgramID + ReferralCode). يُستخدم للاشتراك عبر QR الموحد |
 
 ### 1.2 خريطة العلاقات
 
@@ -144,6 +151,11 @@ text
 | **R3** | في PointsContext، الحقل `CaseID` يحمل قيمة `PatientProfileID` (وليس `CaseID` من `PSPPatient`). | هذا هو التصميم الحالي  06-POINTS §11.1.3. |
 | **R4** | **`PSPPatient.ParticipationID` يشير إلى "أول مشاركة" فقط (موروث).** | لا تعتمد عليه للبحث عن "كل المشاركات". استخدم `PSPParticipations` مباشرة. |
 | **R5** | **في `GetUserActivePrograms`، لا تتخطى البرنامج إذا لم يجد `eRx` أو `Dispensation`.** | البرنامج موجود حتى لو لم يُصرف بعد. |
+| R6 | `PSPDispensationItem` هو وحدة الصرف الفعلية (وليس `PSPDispensation`). النقاط تُمنح لكل `DispensationItem` (ActivityTypeIDs 12, 13) — و `DISPENSATION_COMPLETED` (4) فقط عند `FULLY_DISPENSED`. | دعم الصرف الجزئي (Partial Dispense). |
+| R7 | عند `PARTIALLY_DISPENSED` — `TokenUsed` يبقى `false` (لأن الأدوية المتبقية لم تُصرف). عند `FULLY_DISPENSED` — `TokenUsed = true`. | منع توليد توكن جديد قبل إكمال الصرف. |
+| R8 | `ValidateTokenHandler` يتحقق من `ProgramId` (إذا تم تمريره) — إذا لم يطابق `eRx.ProgramID`، يُرجع `IsValid = false`. | منع الصرف من برنامج مختلف. |
+| R9 | `ValidateTokenHandler` يُرجع `Items` (فقط `Status = "PENDING"`) — لعرض الأدوية المتبقية في واجهة الصيدلي. | دعم الصرف الجزئي. |
+| R10 | عند الاشتراك عبر QR (`HandleClinicReferralEntry`)، إذا لم توجد `PSPeRX` — تُنشأ تلقائياً (`EnsureERxExistsForNewPatientAsync`) من `PSPProgramMedications`. | ضمان وجود وصفة لكل مشترك (لأن الصرف بدون وصفة ممنوع). |
 
 #### 1.4.4 كيف يعمل نظام النقاط الآن (بعد الإصلاح)
 تأكيد التناول (ScheduleID من البرنامج 1)
@@ -721,7 +733,13 @@ private async Task TryAwardPointsViaOrchestratorAsync(
 | `DispensationPlansController` | 5 |
 | `PharmaCompanyMedicationsController` | 18 |
 | `RemindersController` | 8 |
-
+| Handler | الدور |
+|---|---|
+| `GenerateDispensationTokenHandler` | توليد التوكن (Idempotency + حساب الأسعار + eRxItems فقط) |
+| `ValidateTokenHandler` | التحقق من التوكن (ProgramId + Items PENDING + الأسعار المُخزنة) |
+| `ConfirmDispensationHandler` | تأكيد الصرف (Partial/Full + نقاط لكل DispensationItem) |
+| `ApplyPointsToTokenHandler` | تطبيق النقاط على التوكن الحالي |
+| `GetMyPspOrdersHandler` | جلب طلبات المريض |
 ---
 ## 🆕 v2: تكامل العيادات والوصفات متعددة الأدوية (Clinic Integration & Multi-Medication eRX)
 
@@ -954,12 +972,13 @@ PSP/
 |5 | PharmaciesCount Hardcoded في patientdetails | ❌ مفتوح|
 |6 | PSPStep3_RequiredTests.razor — قد لا يكون موجوداً | ❌ مفتوح|
 |7 | PSPEnrollmentService يستدعي IGenericService<T> (LVL 2) | ❌ مفتوح|
-|8 | ⭐ توليد توكنات متعددة لنفس المريض (بدون Idempotency) | ✅ تم الإصلاح (الفحص المسبق في GenerateDispensationTokenHandler)|
-|9 | ⭐ الأسعار (UnitPrice, PatientPayment, PSPCoverage) لا تظهر | ✅ تم الإصلاح (PatientMedicationService.GetMedicationDetailsAsync)|
-10 | ⭐ PhaseStartDate / PhaseEndDate فارغتان | ✅ تم الإصلاح (استخدام JoinDate كـ fallback)|
-|11 | ⭐ مفاتيح ترجمة ناقصة (|SHARED.PSP_DETAIL.*) | ✅ تمت الإضافة
-|12 | ⭐ الصرف بدون وصفة (ERxID = NULL) — توكنات يتيمة | ✅ تم الإصلاح (منع الصرف بدون وصفة + إنشاء PSPeRX تلقائي)|
-|13 | ⭐ Medical Record (السجل الطبي) | ⏳ انظر 13-MEDICAL-RECORD|
+|8 | ⭐ توليد توكنات متعددة لنفس المريض| 8 | ⭐ توليد توكنات متعددة لنفس المريض (بدون Idempotency) | ✅ تم الإصلاح (الفحص المسبق في GenerateDispensationTokenHandler) |
+| 9 | ⭐ الأسعار (UnitPrice, PatientPayment, PSPCoverage) لا تظهر | ✅ تم الإصلاح (ValidateTokenHandler يستخدم القيم المُخزنة) |
+| 10 | ⭐ PhaseStartDate / PhaseEndDate فارغتان | ✅ تم الإصلاح (استخدام JoinDate كـ fallback) |
+| 11 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | ✅ تمت الإضافة |
+| 12 | ⭐ الصرف بدون وصفة (ERxID = NULL) — توكنات يتيمة | ✅ تم الإصلاح (منع الصرف بدون وصفة + EnsureERxExistsForNewPatientAsync) |
+| 13 | ⭐ الصرف الجزئي (Partial Dispense) | ✅ تم التنفيذ (PSPDispensationItem + ConfirmDispensationHandler) |
+| 14 | ⭐ تأكيد الاستلام (ConfirmReceipt) — PARTIALLY_DISPENSED | ✅ تم الإصلاح (يبقى PARTIALLY_DISPENSED مع TokenUsedBy=CONFIRMED_PARTIAL) |
 
 ### 9.3 Troubleshooting — مشاكل شائعة
 
@@ -1075,6 +1094,28 @@ if (today >= nextDue) { dueItems.Add(...); }
 - `TotalOriginalPrice = Σ (UnitPrice × PlannedQuantity)`
 - `TotalPatientPays = Σ PatientPayment`
 - `TotalPSPCoverage = Σ PSPCoverage`
+---
+## 🆕 الجزء الثاني عشر: Medical Record (السجل الطبي)
+
+> **ملاحظة:** هذا القسم سيتم توثيقه بشكل منفصل في وثيقة `13-MEDICAL-RECORD.md`. هذا ملخص للمتطلبات.
+
+### 12.1 الهدف
+توفير صفحة "السجل الطبي" للمريض تحتوي على:
+1. **سجل الوصفات:** عرض `Prescription` + `PSPeRX`.
+2. **سجل التحاليل والملفات الطبية:** عرض `PSPTestResult` + المرفقات.
+3. **الأدوية المفضلة:** جدول جديد `PatientFavoriteMedications` (إضافة/حذف).
+4. **قائمة مقدمي الخدمة الطبية:** العيادة الداعية، الصيدليات المختارة، مع إمكانية إضافة/حذف.
+5. **مشاركة السجل الطبي:** إمكانية مشاركة السجل كله أو بعضه مع عيادة عند الحجز.
+
+### 12.2 المكونات المطلوبة
+- صفحة جديدة `MedicalRecordPage.razor` (في `Shared.UI`).
+- زر في القائمة الجانبية (MAUI) أو في `Dashboard` (Quick Action).
+- Endpoints جديدة في `MedicalRecordController`.
+
+
+### 12.3 الحالة الحالية
+- ⏳ لم يبدأ.
+- **يُوثَّق بشكل منفصل** في `13-MEDICAL-RECORD.md`.
 
 
 ### 12.4 منطق الصرف الجزئي (`ConfirmDispense`)
@@ -1134,27 +1175,6 @@ if (programMedications.Any())
     // حفظ الوصفة + PSPeRXItems
 }
 ```
-## 🆕 الجزء الثاني عشر: Medical Record (السجل الطبي)
-
-> **ملاحظة:** هذا القسم سيتم توثيقه بشكل منفصل في وثيقة `13-MEDICAL-RECORD.md`. هذا ملخص للمتطلبات.
-
-### 12.1 الهدف
-توفير صفحة "السجل الطبي" للمريض تحتوي على:
-1. **سجل الوصفات:** عرض `Prescription` + `PSPeRX`.
-2. **سجل التحاليل والملفات الطبية:** عرض `PSPTestResult` + المرفقات.
-3. **الأدوية المفضلة:** جدول جديد `PatientFavoriteMedications` (إضافة/حذف).
-4. **قائمة مقدمي الخدمة الطبية:** العيادة الداعية، الصيدليات المختارة، مع إمكانية إضافة/حذف.
-5. **مشاركة السجل الطبي:** إمكانية مشاركة السجل كله أو بعضه مع عيادة عند الحجز.
-
-### 12.2 المكونات المطلوبة
-- صفحة جديدة `MedicalRecordPage.razor` (في `Shared.UI`).
-- زر في القائمة الجانبية (MAUI) أو في `Dashboard` (Quick Action).
-- Endpoints جديدة في `MedicalRecordController`.
-
-### 12.3 الحالة الحالية
-- ⏳ لم يبدأ.
-- **يُوثَّق بشكل منفصل** في `13-MEDICAL-RECORD.md`.
-
 
 ## 📌 الجزء الحادي عشر: Roadmap + روابط
 
@@ -1180,6 +1200,15 @@ if (programMedications.Any())
 |16 | ⭐ حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage) | 🔴 | ✅ تم الإصلاح|
 |17 | ⭐ PhaseStartDate / PhaseEndDate (JoinDate fallback) | 🟠 | ✅ تم الإصلاح|
 |18 | ⭐ مفاتيح ترجمة ناقصة (SHARED.PSP_DETAIL.*) | 🟡 | ✅ تمت الإضافة|
+| 19 | ⭐ الصرف الجزئي (Partial Dispense) — Backend | 🔴 | ✅ مكتمل |
+| 20 | ⭐ تأكيد الاستلام (PARTIALLY_DISPENSED + FULLY_DISPENSED) | 🔴 | ✅ مكتمل |
+| 21 | ⭐ ValidateToken — ProgramId + Items PENDING | 🔴 | ✅ مكتمل |
+| 22 | ⭐ ScanTokenPage.xaml (MAUI) — Items + Checkbox | 🔴 | ✅ مكتمل |
+| 23 | ⭐ PharmacyScanTokenPage.razor (PWA) — Items + Checkbox | 🟠 | ✅ مكتمل |
+| 24 | ⭐ PharmacyGateway — تمرير ProgramId | 🟠 | ✅ مكتمل |
+| 25 | ⭐ CalculateTotalEstimate — تنسيق N2 | 🟡 | ✅ مكتمل |
+| 26 | ⭐ MedicineGuidePage — عرض TokenStatus + تأكيد الاستلام | 🔴 | ✅ مكتمل |
+| 27 | ⭐ PspOverviewTab — عرض TokenStatus + تأكيد الاستلام | 🔴 | ✅ مكتمل |
 
 ### 11.2 الاعتمادات
 
@@ -1209,8 +1238,7 @@ if (programMedications.Any())
 | **1.0** | **أكتوبر 2026** | الإصدار الأولي — `USERS STEP FLOW` |
 | **2.0** | **17 أكتوبر 2026** | **`05-PSP` v2.0** — دمج `07` + User Flow + Tests System + Phase System + Points Integration 
 | **3.0** | **8 ديسمبر 2026** | **`05-PSP` v3.0 (Multi-Medication & Partial Dispense)** — إضافة جدول `PSPDispensationItems`، تعديل الكيانات (`PSPeRX`, `PSPeRXItem`, `PSPDispensation`) لدعم تعدد الأدوية والمراحل، إعادة كتابة `GenerateDispensationTokenHandler` لدعم حالة وجود/عدم وجود `PSPeRX`، تعديل `ConfirmDispense` لدعم الصرف الجزئي (Partial) والنقاط لكل دواء (ActivityTypeIDs 12, 13)، وإضافة `CaseManagementPage` (واجهة العيادة). ||
-| 3.1 | 14 ديسمبر 2026 | تحديثات ما بعد الجلسات: منع الصرف بدون وصفة (ERxID = NULL)، Idempotency Check لتوليد التوكنات، حساب الأسعار (UnitPrice, PatientPayment, PSPCoverage) في PatientMedicationService، استخدام JoinDate كـ fallback للتواريخ، إضافة مفاتيح ترجمة ناقصة، تحديث Roadmap (إنجاز MyInvitationsPage، حذف programs-temp، إلخ)، توضيح CaseID = PatientProfileID في PointsContext، إضافة قسم 12.7 (إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR)، وإضافة قسم 13 (Medical Record). |
----
+| 3.1 | 16 ديسمبر 2026 | تحديثات الجلسة: دعم الصرف الجزئي (PSPDispensationItems + ConfirmDispensationHandler)، نقاط لكل DispensationItem (ActivityTypeIDs 12, 13)، ValidateToken مع ProgramId + Items PENDING، ConfirmReceipt مع PARTIALLY_DISPENSED، EnsureERxExistsForNewPatientAsync، إعادة كتابة GenerateDispensationTokenHandler (Idempotency + حساب الأسعار)، تحديث MedicineGuidePage + PspOverviewTab (TokenStatus + تأكيد الاستلام)، تحديث ScanTokenPage.xaml (MAUI — Items + Checkbox)، تحديث PharmacyScanTokenPage.razor (PWA — Items + Checkbox)، تمرير ProgramId من PharmacyGateway، إضافة مفاتيح ترجمة ناقصة. |
 
 **© 2026 RubikCare — للاستخدام الداخلي**
 
