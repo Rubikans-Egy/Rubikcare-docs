@@ -1193,7 +1193,7 @@ if (programMedications.Any())
 |9 | ربط PROGRAM_COMPLETED | 🟠 | ⏸️ مؤجل (نقاط)|
 |10 | ربط LAB_TEST_UPLOADED | 🟠 | ✅ منفذ — يحتاج مراجعة/اختبار|
 |11 | تحسين PSPEnrollmentService → UseCase | 🟡 | ❌ مفتوح|
-|12 | ⭐ إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR (ClinicProgramReferral) | 🔴 | ❌ لم يبدأ (متبقي حاسم — انظر 12.7)|
+|12 | ⭐ إنشاء PSPeRX تلقائياً عند الاشتراك عبر QR (ClinicProgramReferral) | 🔴 |  ✅ مكتمل — انظر 12.7)|
 |13 | ⭐ Medical Record (السجل الطبي) | 🟠 | ⏳ انظر 13-MEDICAL-RECORD|
 |14 | ⭐ منع الصرف بدون وصفة (ERxID = NULL) | 🔴 | ✅ تم الإصلاح|
 |15 | ⭐ Idempotency Check لتوليد التوكنات | 🔴 | ✅ تم الإصلاح|
