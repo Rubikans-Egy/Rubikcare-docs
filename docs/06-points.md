@@ -875,15 +875,14 @@ public interface IPointEngineService
      )`
 
 **ملاحظة:** نقاط `DISPENSATION_ITEM_COMPLETED` (12) و `DISPENSATION_ITEM_REFILL_COMPLETED` (13) **جديدة** (لم تكن موجودة في الإصدار 7.0 من الوثيقة). تمت إضافتها في `PointActivityTypeIds.cs` وفي جدول `PSPActivityTypes` عبر Seed Script.
-
 #### 11.3.3 حدث REFILL_COMPLETED و DISPENSATION_ITEM_REFILL_COMPLETED (نقاط تكرار الصرف)
 
 **الوضع الحالي:**
 - `REFILL_COMPLETED = 5` يُمنح عند اكتمال صرف كل الأدوية (FULLY_DISPENSED) مع `RefillNumber > 0`.
 - `DISPENSATION_ITEM_REFILL_COMPLETED = 13` يُمنح لكل دواء يتم صرفه مع `RefillNumber > 0` (حتى لو كان الصرف جزئياً).
+- **الكمية:** `Points * QuantityDispensed` (النقاط لكل علبة).
 
-**التدفق:** (نفس 11.3.2، لكن مع `RefillNumber > 0`).
-
+  
 #### 11.3.4 أحداث `PATIENT_ENROLLED` و `ERX_CREATED` (نقاط التسجيل)
 
 ```
@@ -1238,6 +1237,35 @@ SELECT * FROM PSPProgramPointRules WHERE ActivityTypeID IN (12, 13) AND IsActive
 - هذا الحدث **جديد** ولم يكن موجوداً في الإصدار 7.0 من الوثيقة.
 - ميزة "تسجيل الزيارة عبر QR" موجودة بالفعل في الكود (كجزء من `ClinicProgramReferral`)، ولكن ربطها بنظام النقاط لم يُنفَّذ بعد.
   ---
+  ### 11.10 نقاط لكل علبة (Quantity Support) — ⭐ جديد (16 ديسمبر 2026)
+
+#### الهدف
+منح النقاط بناءً على **عدد العلب المصروفة** (وليس مرة واحدة لكل دواء). هذا يمنح النظام مرونة كاملة — يمكن للشركة تحديد "5 نقاط لكل علبة" — وعند صرف 3 علب، تُمنح 15 نقطة.
+
+#### التغييرات في الكود
+| الملف | التعديل |
+|---|---|
+| `EarnPointsCommand.cs` | إضافة `Quantity` (int، افتراضي 1) |
+| `IEarnPointsOrchestrator.cs` | إضافة `quantity` إلى `AwardAsync` و `AwardByCampaignAsync` |
+| `EarnPointsOrchestrator.cs` | تمرير `quantity` إلى `EarnPointsCommand` |
+| `EarnPointsHandler.cs` | `pointsToAdd = (decimal)rule.Points * quantity` (ضرب النقاط في عدد العلب) |
+| `ConfirmDispensationHandler.cs` | تمرير `item.QuantityDispensed` إلى `TryAwardPointsViaOrchestratorAsync` |
+
+#### التدفق
+1. الصيدلي يصرف `DispensationItem` — `QuantityDispensed = 3` (3 علب).
+2. `ConfirmDispensationHandler` يستدعي `TryAwardPointsViaOrchestratorAsync(..., quantity: 3)`.
+3. `EarnPointsOrchestrator.AwardByCampaignAsync(..., quantity: 3)`.
+4. `EarnPointsHandler` — `pointsToAdd = rule.Points * 3`.
+5. `Balance += pointsToAdd` — `Transaction.Points = pointsToAdd`.
+
+#### قاعدة البيانات
+- `PSPProgramPointRules.Points` — **عدد النقاط لكل علبة** (وليس لكل دواء).
+- لا تغيير في الجداول — فقط `Quantity` في `EarnPointsCommand` (ليس في الجداول).
+
+#### ملاحظة
+- هذا يتطلب ضبط إعدادات البرنامج في واجهة الشركة على الويب (لاحقاً) — لتحديد "النقاط لكل علبة" لكل `ActivityTypeID`.
+- حالياً — `PSPProgramPointRules.Points` هو "النقاط لكل علبة" — و `Quantity` يضاعفها.
+
   
 **© 2026 RubikCare — للاستخدام الداخلي**
 
