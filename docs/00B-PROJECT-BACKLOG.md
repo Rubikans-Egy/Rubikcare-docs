@@ -1,9 +1,9 @@
-# 00B — PROJECT-BACKLOG (Realigned Edition v9.0)
+# 00B — PROJECT-BACKLOG (Realigned Edition v9.1)
 
 **الاسم:** PROJECT-BACKLOG — سجل التطوير الحي
 
-**الإصدار:** 9.0 (Notification Hub + Auth Fixes Edition)
-**آخر تحديث:** 7 ديسمبر 2026
+**الإصدار:** 9.1 (PWA Pharmacy + Audience Filter + Stage Fixes Edition)
+**آخر تحديث:** 19 ديسمبر 2026
 
 **Sprint الحالي:** S10 — Login & Password Recovery Fixes (7 — 15 ديسمبر 2026)
 **الحالة:** 🟢 حي — يُحدَّث كل جلسة
@@ -23,7 +23,7 @@
 أي تعارض بين هذه الوثيقة والكود الفعلي يُحلّ **لصالح الكود**. الوثيقة تُحدَّث لتطابق الواقع، وليس العكس.
 
 ### القاعدة 3: كل فجوة موثقة (All Gaps Documented)
-كل فجوة بين "ما هو مخطط" و"ما هو منفّذ" تُوثَّق في **§7 Gaps Register** برقم `GAP-NN` وحالة واضحة.
+كل فجوة بين "ما هو مخطط" و"ما هو منفّذ" تُوثَّق في **§6 Gaps Register** برقم `GAP-NN` وحالة واضحة.
 
 ### القاعدة 4: المصدر الوحيد (Single Source of Truth)
 - **هنا فقط:** كل ما هو "قيد التنفيذ" أو "متبقٍّ" أو "مؤجل" أو "مُخطط".
@@ -38,7 +38,7 @@
 
 ---
 
-## 🎯 الرؤية الحالية (Current Vision — 7 ديسمبر 2026)
+## 🎯 الرؤية الحالية (Current Vision — 19 ديسمبر 2026)
 
 RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 
@@ -54,7 +54,7 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 
 ---
 
-## 🟢 §1: Sprint Plan Overview (v9.0)
+## 🟢 §1: Sprint Plan Overview (v9.1)
 
 ### 1.1 Sprint History (ما تم فعلاً)
 
@@ -72,6 +72,9 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | **S08.2** | CMS Backend (Data Entry + Content Scheduling) | 1-2 ديسمبر 2026 | ~20 | ~20 | ✅ مُغلق (Backend) | E07 |
 | **S08.3** | Messaging (Identity Isolation + Tabs) | 3-5 ديسمبر 2026 | ~25 | ~25 | ✅ مُغلق | E05 |
 | **S08.4** | B2C Flow (Pharmacy Search + Order) | 18-22 نوفمبر 2026 | ~35 | ~35 | ✅ مُغلق | E03 |
+| **S08.5** | PWA Pharmacy Fixes + Barcode Scanner | 14-18 ديسمبر 2026 | ~25 | ~25 | ✅ مُغلق | E01 |
+| **S08.6** | Audience Filter Unification (PWA + Mobile) | 14-18 ديسمبر 2026 | ~15 | ~15 | ✅ مُغلق | E01, E04 |
+| **S08.7** | Stage Fix + Translation Keys | 18-19 ديسمبر 2026 | ~10 | ~10 | ✅ مُغلق | E06 |
 | **S09** | Notification Hub — Phase 2 | 25 نوفمبر — 10 ديسمبر 2026 | 48 | ~40 | 🟡 مفتوح جزئياً | E02 |
 
 ### 1.2 Sprint Current (النشط الآن)
@@ -84,6 +87,8 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 
 | Sprint | الاسم | التاريخ | الحالة | Epic |
 |---|---|---|---|---|
+| **S10.1** | PWA Cleanup (CSS 404s + Configuration) | 20-22 ديسمبر 2026 | ⏳ مخطط | E01 |
+| **S09.1** | Notification Hub — Remaining Fixes | 20-22 ديسمبر 2026 | ⏳ مخطط | E02 |
 | **S11** | Clinic Integration — UI Completion | 16-25 ديسمبر 2026 | ⏳ مخطط | E04 |
 | **S12** | Commerce Enhancements | 26 ديسمبر 2026 — 5 يناير 2027 | ⏳ مخطط | E03 |
 | **S13** | PSP Cycle — Final Polish | 6-15 يناير 2027 | ⏳ مخطط | E01 |
@@ -97,12 +102,12 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | Epic | الاسم | Sprint(s) | الحالة |
 |---|---|---|---|
 | **E00** | Foundation | S01 | ✅ |
-| **E01** | PSP Cycle | S02, S03, S04, S05, S06, S08, S13 | 🟡 (S08, S13 متبقيان) |
-| **E02** | Notification Hub | S08 (Part 1), S09 (Part 2) | 🟡 (S09 مفتوح جزئياً) |
+| **E01** | PSP Cycle | S02, S03, S04, S05, S06, S08, S08.5, S08.6, S10.1, S13 | 🟡 (S08, S10.1, S13 متبقيان) |
+| **E02** | Notification Hub | S08 (Part 1), S09 (Part 2), S09.1 | 🟡 (S09, S09.1 مفتوحان) |
 | **E03** | Commerce B2B + B2C | S07, S08.4, S12, S16 | 🟡 (S12, S16 متبقيان) |
-| **E04** | Clinic Integration | S08.1, S11 | 🟡 (S11 متبقي) |
+| **E04** | Clinic Integration | S08.1, S08.6, S11 | 🟡 (S11 متبقي) |
 | **E05** | Messaging | S08.3, S14 | 🟡 (S14 متبقي) |
-| **E06** | Production Launch | S17 | ⏳ مخطط |
+| **E06** | Production Launch | S08.7, S17 | 🟡 (S17 متبقي) |
 | **E07** | CMS | S08.2, S15 | 🟡 (S15 متبقي) |
 | **E08** | Auth & Localization Fixes | S10 | 🟢 (نشط) |
 
@@ -143,6 +148,11 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 - **الهدف:** B2B Commerce MVP (Backend + UI).
 - **SP:** ~50 مخطط / ~55 فعلي.
 - **المتبقي:** تحسينات (البونص UI، إدارة الحالة) → S12.
+- **إضافات S08.5 (14-18 ديسمبر 2026):**
+  - ✅ فحص 7 صفحات Company Side: `CommerceLanding`, `CompanyCommerceWrapper`, `CompanyOrderDetails`, `CompanySettingsWrapper`, `CompanyCampaigns`, `CompanyBundles`, `MedicationDetail`.
+  - ✅ فحص `SupplyOrdersController` (11 endpoint مطابق للوثيقة).
+  - ✅ إصلاح `OrderDetailsPage` (البونص + `ApiResponse` wrapper — `GetAsync<SupplyOrderDetail>` بدل `GetAsync<ApiResponse<SupplyOrderDetail>>`).
+  - ✅ إضافة `BonusQuantity` لـ `OrderItem` class + UI (badge أخضر).
 
 ### S08 — PSP Cycle + NH Part 1 (25-30 نوفمبر 2026) — 🟡 مفتوح
 - **الهدف:** إغلاق فجوات PSP Cycle + Notification Hub (المرحلة الأولى).
@@ -206,6 +216,58 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
   - ✅ Notifications (FCM + Web Push + DB).
   - ✅ MAUI Bridge Pattern (`EventCallback` + `Parameters`).
 
+### S08.5 — PWA Pharmacy Fixes + Barcode Scanner (14-18 ديسمبر 2026) — ✅ مُغلق
+- **الهدف:** إصلاح PWA Pharmacy Side — Reports في NavMenu + Barcode Scanner + Validation + Endpoint الصحيح.
+- **SP:** ~25 مخطط / ~25 فعلي.
+- **المخرجات الرئيسية:**
+  - ✅ حذف كارت التقارير من `PharmacyDashboard` (في Shared.UI) — ونقله لـ `NavMenu` (في PWA).
+  - ✅ تعديل CSS الـ 3 بوكسات في Hero (grid 3 columns).
+  - ✅ إضافة "التقارير والإحصائيات" في `NavMenu.razor` — بس لما `IsCurrentOrganizationPharmacy` (TypeId=3).
+  - ✅ إضافة `IsCurrentOrganizationPharmacy` + `NavigateToPharmacyReportsCommand` في `AppShellViewModel` (Mobile).
+  - ✅ إضافة `<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js">` في `index.html`.
+  - ✅ إضافة `<script src="_content/RubikCare.Shared.UI/js/barcodeScanner.js">` في `index.html`.
+  - ✅ إصلاح `barcodeScanner.js` — إضافة `_isStopping` flag + حماية `clear()` + `if (this._dotNetRef)`.
+  - ✅ إصلاح `BarcodeScanner.razor.css` — تخفيف الـ Overlay (كان `rgba(0,0,0,0.85)` → `transparent` + spinner خفيف + نص بخلفية خفيفة).
+  - ✅ إصلاح `pharmacyscantokenpage.css` — تحسين ألوان `pst-info-label` و `pst-item-meta` (من `#7A9BB0` → `#546E7A`).
+  - ✅ إصلاح **Validation** — مقارنة `response.ProgramId` بالـ `ProgramId` المعروض.
+  - ✅ إصلاح **DispenseNow** — الـ Endpoint الصح `api/Dispense/confirm` (مش `confirm-dispense`).
+  - ✅ إصلاح **PharmacistId** — من `AuthenticationStateProvider` (Claims `UserProfileId`) — بدل `CurrentUserProfileState` (اللي مش بيتحط).
+  - ✅ إضافة `GetDisplayFileName` لعرض اسم الملف بدل URL كامل في `PspHistoryTab` + `ProgramDetailsComponent`.
+  - ✅ إضافة 6 مفاتيح ترجمة في جدول `Resources`:
+    - `SHARED.PHARMACY_SCAN.ITEMS_TITLE` → "الأدوية المطلوبة" / "Required Items"
+    - `SHARED.PHARMACY_SCAN.QUANTITY` → "الكمية" / "Quantity"
+    - `SHARED.PHARMACY_SCAN.UNIT_PRICE` → "سعر الوحدة" / "Unit Price"
+    - `SHARED.PHARMACY_SCAN.POINTS_DISCOUNT` → "خصم النقاط" / "Points Discount"
+    - `SHARED.PHARMACY_SCAN.DISPENSE_SELECTED` → "صرف المحدد" / "Dispense Selected"
+    - `SHARED.PHARMACY_SCAN.WRONG_PROGRAM` → "الرمز لا يخص البرنامج المفتوح" / "Token does not belong to the opened program"
+- **ملاحظات:**
+  - `barcodeScanner.js` — رسالة `Stop already in progress — skipping` — **مش مشكلة** (بيتخطى الـ stop المكرر).
+  - TS7006/TS2339 في `index.html` — من `window.saveFileFromBase64` — **مش مؤثر** على التشغيل (GAP-25).
+
+### S08.6 — Audience Filter Unification (PWA + Mobile) (14-18 ديسمبر 2026) — ✅ مُغلق
+- **الهدف:** توحيد Audience Filter (Patient=1, Pharmacist=2, Doctor=3) في PWA + Mobile.
+- **SP:** ~15 مخطط / ~15 فعلي.
+- **المخرجات الرئيسية:**
+  - ✅ إضافة `CurrentUserAudience` + `GetVisibleLinks` + `OverrideAudience` في `ProgramDetailsComponent` + `ProgramDetailsWrapper`.
+  - ✅ إضافة `OverrideAudience` في `ProgramDetailsWrapper` (Shared.UI).
+  - ✅ إضافة `GetCurrentAudience()` + `SetAudienceAsync()` + شرط `if (!OverrideAudience.HasValue)` في `LoadProgram`.
+  - ✅ تمرير `Audience` عبر Query String في PWA: `?audience=2` (صيدلي) / `?audience=3` (دكتور).
+  - ✅ تعديل `PharmacyGateway` (PWA) + `PspGateway` (PWA) + `ProgramDetailsPage` (PWA) + `PspSearchPage` (PWA).
+  - ✅ تعديل `ProgramDetailsPage.xaml.cs` (Mobile) — تأجيل `LoadBlazorComponent` لـ `ApplyQueryAttributes` عشان `Audience` يكون متاح قبل أول رندر.
+  - ✅ تعديل `PharmacyGatewayFlow` + `PspGatewayFlow` (Mobile) — إضافة `Audience=2/3` في parameters.
+  - ✅ تعديل `MyPharmacyViewModel` + `MyPharmacyPage` + `ClinicDashboardPage` + `PspSearchPage` + `PspSearchViewModel` + `PointsDashboardPage` + `RepDashboardPage` (Mobile).
+
+### S08.7 — Stage Fix + Translation Keys (18-19 ديسمبر 2026) — ✅ مُغلق
+- **الهدف:** إصلاح `test.rubikcare.com` + إضافة مفاتيح ترجمة ناقصة.
+- **SP:** ~10 مخطط / ~10 فعلي.
+- **المخرجات الرئيسية:**
+  - ✅ إصلاح `test.rubikcare.com` — تشغيله على `RubikCare_Dev_V2` + Redirect لـ `stagepu.rubikcare.com`:
+    - إضافة `appsettings.Test.json` في `C:\WebSite\RubikCareNew` (بدون ConnectionStrings).
+    - تعديل `web.config` — `ASPNETCORE_ENVIRONMENT = Test`.
+    - إعادة تشغيل الـ Site في IIS.
+  - ✅ **ملاحظة:** `appsettings.Secrets.json` (فيه `ConnectionStrings: RubikCare_Dev_V2`) **لازم يبقى موجود** في `RubikCareNew` — لأن `Test.json` مش فيه ConnectionStrings — و `Program.cs` ترتيب التحميل: `appsettings.json` → `Secrets.json` → `appsettings.{Environment}.json` → `Test.json` بيكسب على `Secrets` — بس `Test.json` مفيهوش ConnectionStrings — فـ `Secrets` هو اللي بيحدد DB.
+  - ✅ إضافة 6 مفاتيح ترجمة `SHARED.PHARMACY_SCAN.*` (تفاصيل في S08.5).
+
 ### S09 — Notification Hub — Phase 2 (25 نوفمبر — 10 ديسمبر 2026) — 🟡 مفتوح جزئياً
 - **الهدف:** بناء Notification Hub متطور مستقل يخدم كل وحدات الأعمال.
 - **SP:** 48 مخطط / ~40 فعلي.
@@ -220,7 +282,7 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
   - ✅ إصلاح Delete (حذف Notifications + Runs + Filters قبل Campaign).
   - ✅ تصحيح `CampaignStatus` (Draft=1, Active=2, Paused=3, Completed=4).
   - ✅ تصحيح `CampaignTargetType` (ALL=99، أسماء CAPS).
-- **المتبقي (→ S09.1 أو S10.1):**
+- **المتبقي (→ S09.1):**
   - ⏳ `ScheduleTime = NULL` — `CampaignWizardComponent.razor` (parts.Length >= 2 + int.TryParse).
   - ⏳ `PreviewAudience` 404 — `NotificationHubClientService` (GET بدل POST).
   - ⏳ Testing شامل (FCM + Web Push + In-App + Triggers).
@@ -314,7 +376,7 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | S13-P2-01 | S6-P3-1: تظبيط تاريخ الأوردر في "طلباتي" | 2 |
 | S13-P2-02 | S6-P3-2: صفحة "دعواتي" من عند الدكتور | 3 |
 | S13-P2-03 | BLOCK-1: حل 403 في `patient-details` | 2 |
-| **المجموع** | | **17** |
+| **المجموع** | | **17** | |
 
 ### S14 — Messaging Phase 2 (16-25 يناير 2027)
 
@@ -337,7 +399,7 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | S15-P2-01 | إنشاء PSPDispensation لكل PSPeRXItem | 5 |
 | S15-P2-02 | ربط PSPProgramLink بـ PSPReminder (عبر ReferenceID) | 3 |
 | S15-P2-03 | دعم وحدات أعمال أخرى في CMS | 5 |
-| **المجموع** | | **26** |
+| **المجموع** | | **26** | |
 
 ### S16 — Ledger Activation (6-15 فبراير 2027)
 
@@ -357,7 +419,25 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | S17-P1-03 | Load Testing (1000+ users) | 5 |
 | S17-P2-01 | Documentation + User Manuals | 5 |
 | S17-P2-02 | Training Material | 3 |
-| **المجموع** | | **29** |
+| **المجموع** | | **29** | |
+
+### S10.1 — PWA Cleanup (CSS 404s + Configuration) (20-22 ديسمبر 2026)
+
+| # | المهمة | SP | GAP |
+|---|---|---|---|
+| S10.1-P1-01 | إصلاح CSS 404s — إضافة `<link>` في `index.html` (4 ملفات) | 3 | GAP-23 |
+| S10.1-P1-02 | ضبط `pwa + Api` Configuration — Multiple startup projects | 2 | GAP-24 |
+| S10.1-P2-01 | التحقق من Build + تشغيل API + PWA من Terminalين | 2 | — |
+| **المجموع** | | **7** | |
+
+### S09.1 — Notification Hub — Remaining Fixes (20-22 ديسمبر 2026)
+
+| # | المهمة | SP | GAP |
+|---|---|---|---|
+| S09.1-P1-01 | `ScheduleTime = NULL` — `CampaignWizardComponent.razor` | 3 | GAP-21 |
+| S09.1-P1-02 | `PreviewAudience` 404 — `NotificationHubClientService` | 2 | GAP-22 |
+| S09.1-P2-01 | Testing شامل (FCM + Web Push + In-App + Triggers) | 3 | — |
+| **المجموع** | | **8** | |
 
 ---
 
@@ -368,8 +448,8 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | **GAP-01** | `Ledger` غير مفعّل في الواجهة | 🟡 موجود، غير مفعّل | S16 | 🟠 | `23-COMMERCE-ENGINE §0.6` |
 | **GAP-02** | `Join.razor` لا يكمل الاشتراك | ❌ 0% | S11 | 🔴 | `[#29]` |
 | **GAP-03** | `DoctorNoteController` غير موجود | ❌ | S11 | 🟠 | `[#29]` |
-| **GAP-04** | نظام البونص — إصلاحات UI | 🟡 | S12 | 🟠 | `23-COMMERCE-ENGINE §13` |
-| **GAP-05** | إدارة حالة الطلب من الشركة — مراجعة | 🟡 | S12 | 🟠 | `23-COMMERCE-ENGINE §3.1` |
+| **GAP-04** | نظام البونص — إصلاحات UI | 🟡 جزئي — `BonusQuantity` + badge أخضر + إصلاح `OrderDetailsPage` (S08.5) | S12 (المتبقي) | 🟠 | `23-COMMERCE-ENGINE §13` |
+| **GAP-05** | إدارة حالة الطلب من الشركة — مراجعة | 🟡 اتفحص — `SupplyOrdersController` (11 endpoint) + `CompanyOrderDetails` (S08.5) | S12 (المتبقي) | 🟠 | `23-COMMERCE-ENGINE §3.1` |
 | **GAP-06** | Campaigns Auto-Apply غير مطبق | 🟡 CRUD فقط | S12 | 🟡 | `23-COMMERCE-ENGINE §0.6` |
 | **GAP-07** | Tiers Page غير موجودة | ❌ | S12 | 🟡 | `23-COMMERCE-ENGINE §6.3` |
 | **GAP-08** | Logistics Page غير موجودة | ❌ | S12 | 🟡 | `23-COMMERCE-ENGINE §6.3` |
@@ -387,6 +467,10 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | **GAP-20** 🆕 | Messaging Phase 2 (Auto-Reply + Attachments + Doctor Rating) | 🟡 Backend جزئي، UI مفقود | S14 | 🟠 | `27-Messaging §7` |
 | **GAP-21** 🆕 | `ScheduleTime = NULL` في Campaign Wizard | ❌ | S09.1 | 🔴 | `Notification-Center-v2.1 §13.1` |
 | **GAP-22** 🆕 | `PreviewAudience` 404 | ❌ | S09.1 | 🔴 | `Notification-Center-v2.1 §13.1` |
+| **GAP-23** 🆕 | CSS 404s في PWA (4 ملفات: `_PSPpresentation.css`, `_pspmassege.css`, `order-tracker.css`, `pharmacy-search.css`) | ❌ | S10.1 | 🟡 | — |
+| **GAP-24** 🆕 | `pwa + Api` Configuration (Multiple startup projects — API:5235 + PWA:5127) | ❌ | S10.1 | 🟡 | — |
+| **GAP-25** 🆕 | TS7006/TS2339 في `index.html` (`window.saveFileFromBase64`) | 🟢 توثيق — مش مؤثر | S17 (TD) | 🟢 | — |
+| **GAP-26** 🆕 | `barcodeScanner.js` — `Stop already in progress — skipping` | 🟢 توثيق — مش مشكلة | — | 🟢 | — |
 
 ---
 
@@ -438,9 +522,12 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | S08.2 (CMS Backend) | ~20 SP | ~20 SP | 100% ✅ | مكتمل (Backend) |
 | S08.3 (Messaging) | ~25 SP | ~25 SP | 100% ✅ | مكتمل |
 | S08.4 (B2C Flow) | ~35 SP | ~35 SP | 100% ✅ | مكتمل |
+| S08.5 (PWA Pharmacy + Barcode) | ~25 SP | ~25 SP | 100% ✅ | مكتمل |
+| S08.6 (Audience Filter) | ~15 SP | ~15 SP | 100% ✅ | مكتمل |
+| S08.7 (Stage Fix + Translation) | ~10 SP | ~10 SP | 100% ✅ | مكتمل |
 | S09 (Notification Hub Part 2) | 48 SP | ~40 SP | 83% 🟡 | مفتوح جزئياً |
 
-**المعدل الفعلي للفريق:** ~45-50 SP/Sprint (بعد استقرار S02–S04 وإنجاز NH Part 1 + S08.1–S08.4).
+**المعدل الفعلي للفريق:** ~45-50 SP/Sprint (بعد استقرار S02–S04 وإنجاز NH Part 1 + S08.1–S08.7).
 
 ---
 
@@ -487,6 +574,8 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 **قاعدة صارمة:** لا نبدأ S11 قبل إغلاق S10 (Login & Password Recovery Fixes).
 
 **⚠️ ملاحظة:** S09 (Notification Hub) — لسه مفتوح جزئياً. الأخطاء المتبقية (`ScheduleTime = NULL` + `PreviewAudience` 404) ممكن تتعامل معاها في Sprint فرعي **S09.1** (مقترح — 8 SP) قبل S11.
+
+**⚠️ ملاحظة 2:** S10.1 (PWA Cleanup) — CSS 404s + Configuration — مقترح (7 SP) — ممكن يتنفذ بالتوازي مع S10 أو بعده مباشرة.
 
 ---
 
@@ -537,6 +626,7 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 | 7.2 | 23 نوفمبر 2026 | إضافة §3.3 (Notification Hub — 20 مهمة، 50 SP) + تحديث ملخص Sprint 6 |
 | 8.0 | 25 نوفمبر 2026 | إعادة كتابة كاملة (Realigned Edition) وفق Sprint Plan v8.0 (S01–S15) |
 | **9.0** | **7 ديسمبر 2026** | **إعادة كتابة كاملة:**<br>✅ إضافة Sprints S08.1 (Clinic Flow) + S08.2 (CMS Backend) + S08.3 (Messaging) + S08.4 (B2C Flow) إلى History<br>🟡 تحديث S09 (Notification Hub) — مفتوح جزئياً (40/48 SP)<br>🆕 إضافة S10 (Login & Password Recovery Fixes) — Sprint Current<br>🆕 إضافة Epic E07 (CMS) + E08 (Auth & Localization Fixes)<br>🔄 إعادة ترقيم Sprints المستقبلية (S11 → S17)<br>✅ إغلاق GAP-11 (Messaging) + GAP-15 (PatientRequiredDataEntryPage)<br>🆕 إضافة GAP-16 → GAP-22 (CMS + Messaging Phase 2 + Notification Hub bugs)<br>✅ إغلاق TD-M6 (Messaging)<br>🔄 تحديث Velocity Chart (S08.1–S09)<br>🔄 تحديث الأولويات الفورية (S10)<br>➕ إضافة قاعدة "S09.1 مقترح" للأخطاء المتبقية |
+| **9.1** | **19 ديسمبر 2026** | **تحديث شامل:**<br>✅ إضافة Sprints S08.5 (PWA Pharmacy Fixes + Barcode Scanner) + S08.6 (Audience Filter Unification) + S08.7 (Stage Fix + Translation Keys) إلى History<br>🔄 تحديث S07 (B2B Commerce) — إضافة فحص 7 صفحات + `SupplyOrdersController` + إصلاح `OrderDetailsPage` + `BonusQuantity`<br>🔄 تحديث GAP-04 (جزئي — `BonusQuantity` + badge) + GAP-05 (اتفحص — `SupplyOrdersController`)<br>🆕 إضافة GAP-23 (CSS 404s) + GAP-24 (`pwa + Api` Configuration) + GAP-25 (TS errors) + GAP-26 (`barcodeScanner.js` stop message)<br>🆕 إضافة S10.1 (PWA Cleanup) + S09.1 (Notification Hub Remaining Fixes) في Sprint Future<br>🔄 تحديث Epic Map — إضافة S08.5/S08.6/S08.7 + S10.1 + S09.1<br>🔄 تحديث Velocity Chart — إضافة S08.5/S08.6/S08.7<br>🔄 تحديث الرؤية الحالية + الأولويات الفورية<br>➕ إضافة ملاحظة S10.1 (PWA Cleanup) في §9.5 |
 
 ---
 
@@ -556,31 +646,44 @@ RubikCare في مرحلة **Pre-Launch — MVP Completion**. الهدف:
 
 ---
 
-## ⚠️ ملاحظات مهمة على v9.0
+## ⚠️ ملاحظات مهمة على v9.1
 
 ### 1️⃣ S09 (Notification Hub) — مفتوح جزئياً
 - **المكتمل:** Core + Services + API + UI + إزالة CronExpression + إصلاحات
 - **المتبقي:** `ScheduleTime = NULL` + `PreviewAudience` 404 + Testing
 - **مقترح:** Sprint فرعي **S09.1** (8 SP) قبل S11
 
-### 2️⃣ Sprints جديدة من الملفات
-- **S08.2 (CMS Backend):** ~20 SP — من `26-CMS-DATA-ENTRY.md`
-- **S08.3 (Messaging):** ~25 SP — من `27-Messaging.md`
-- **S08.4 (B2C Flow):** ~35 SP — من `B2C-Documentation.md`
+### 2️⃣ Sprints جديدة من الجلسة السابقة
+- **S08.5 (PWA Pharmacy + Barcode):** ~25 SP — Reports في NavMenu + Barcode Scanner + Validation + `confirm` endpoint + 6 مفاتيح ترجمة
+- **S08.6 (Audience Filter):** ~15 SP — توحيد (Patient=1, Pharmacist=2, Doctor=3) في PWA + Mobile
+- **S08.7 (Stage Fix):** ~10 SP — `test.rubikcare.com` + `appsettings.Test.json` + `web.config`
 
 ### 3️⃣ Gaps اللي اتقفلت
 - **GAP-11:** Messaging — خلط الرسائل ✅ (S08.3)
 - **GAP-15:** `PatientRequiredDataEntryPage` ✅ (S08.1, S08.2)
 
-### 4️⃣ Gaps جديدة (من الملفات)
+### 4️⃣ Gaps جديدة (من الجلسة السابقة)
+- **GAP-23:** CSS 404s في PWA (4 ملفات) → S10.1
+- **GAP-24:** `pwa + Api` Configuration → S10.1
+- **GAP-25:** TS7006/TS2339 في `index.html` → S17 (TD)
+- **GAP-26:** `barcodeScanner.js` — `Stop already in progress` (توثيق — مش مشكلة)
+
+### 5️⃣ Gaps جديدة (من الملفات — v9.0)
 - **GAP-16 → GAP-19:** CMS (Content Filtering + UI + Multi-Medication + ربط Reminder)
 - **GAP-20:** Messaging Phase 2
 - **GAP-21, GAP-22:** Notification Hub bugs
 
-### 5️⃣ Epic E07 (CMS) + E08 (Auth)
+### 6️⃣ Epic E07 (CMS) + E08 (Auth)
 - **E07 (CMS):** S08.2 (Backend) + S15 (UI)
 - **E08 (Auth):** S10 (Login & Password Recovery)
 
+### 7️⃣ Sprints فرعية مقترحة
+- **S09.1 (Notification Hub Remaining):** 8 SP — `ScheduleTime = NULL` + `PreviewAudience` 404 + Testing
+- **S10.1 (PWA Cleanup):** 7 SP — CSS 404s + Configuration
+
 ---
 
-**نهاية 00B — PROJECT-BACKLOG (v9.0) — 7 ديسمبر 2026**
+**نهاية 00B — PROJECT-BACKLOG (v9.1) — 19 ديسمبر 2026**
+```
+
+---
