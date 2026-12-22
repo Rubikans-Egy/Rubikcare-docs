@@ -59,6 +59,7 @@
 | 22 | `22-INTEGRATION-HUB.md` | مركز التكامل الخارجي | 26 أكتوبر 2026 | 🟡 Draft (رؤية مستقبلية) |
 | 23 | `23-COMMERCE-ENGINE.md` | محرك التجارة (v1.1) | 12 نوفمبر 2026 | ✅ |
 | 24 | `24-pharmacy-B2C-Orders.md` | طلبات B2C | 22 نوفمبر 2026 | 🟡 (يحتاج تحديث CaseID) |
+| 01B | 02-POSTGRESQL-MIGRATION.md | الترحيل من SQL Server إلى PostgreSQL | 22 ديسمبر 2026 | ✅ |
 
 ### الملاحق
 
@@ -75,7 +76,7 @@
 |---|---|---|---|---|
 | 1 | `RubikCare.Domain` | .NET 10 Class Library | الكيانات + Enums + Constants | ✅ |
 | 2 | `RubikCare.Application` | .NET 10 Class Library | Use Cases + DTOs + Interfaces | ✅ |
-| 3 | `RubikCare.Infrastructure` | .NET 10 + EF Core 10 | DbContext + Repositories + Migrations | ✅ |
+| 3 | RubikCare.Infrastructure | .NET 10 + EF Core 10 + Npgsql 10 (PostgreSQL 18.7) | DbContext + Repositories + Migrations | ✅ |
 | 4 | `Api.Web` | ASP.NET Core 10 | REST API + Controllers (**45+ Controller، ~337 Endpoint**) | ✅ |
 | 5 | `Rubikcare.Web` | Blazor Server 10 | تطبيق الويب | ✅ |
 | 6 | `RubikCare.PWA` | Blazor WebAssembly 10 | نسخة كربونية من Mobile | 🟠 ~95% |
@@ -182,7 +183,7 @@
 | #135-136 | 4-5 نوفمبر 2026 | إعادة تصميم DashboardPage.razor (PWA) + فشل MAUI (BlazorWebView) + العودة لـ XAML المحلي | 00B (v6.3) + 13-MAUI (v3.3) + 01-ARCHITECTURE (v2.1) |
 | **#137-150** | **6-23 نوفمبر 2026** | **Notification Hub (NH-1→NH-20، 50 SP) + B2B Commerce MVP + PSP Cycle fixes** | **00B (v7.2)** |
 | **#151-153** | **24-25 نوفمبر 2026** | **Clinic Integration + Prescription + Referral + توثيق الفجوات + إعادة تشكيل Sprint Plan** | **00B (v8.0) + 00-MASTER-INDEX (v3.0) + 09 (محدث)** |
-
+| #154-155 | 22 ديسمبر 2026 | الترحيل من SQL Server إلى PostgreSQL: البنية + 27 جدولاً + توثيق الترحيل | 01B-POSTGRESQL-MIGRATION + 01-DATABASE-MANAGEMENT (تحديث) |
 ---
 
 ## 🚨 الجزء السادس: الأولويات الحالية
@@ -318,6 +319,12 @@
 | **Clinic Integration — Endpoints** | — | **12** | 4 (Referral) + 8 (Prescription) |
 | **Pharmacy — Controllers** | — | **5** | `09-API-GUIDE §10` + `PharmacyOrders` + `PharmacyPsp` |
 | **Pharmacy — Endpoints** | — | **32** | 14 (Dispense) + 6 (MedicationRequest) + 7 (Pharmacy) + 4 (PharmacyOrders) + 1 (PharmacyPsp) |
+| قاعدة البيانات | SQL Server | PostgreSQL 18.7 | 01B-POSTGRESQL-MIGRATION |
+| عدد الجداول (PostgreSQL) | — | 130 | pgAdmin |
+| عدد الجداول المنقولة | — | 27 | 01B-POSTGRESQL-MIGRATION §4 |
+| إصدار Npgsql | — | 10.x | 01B-POSTGRESQL-MIGRATION |
+| إصدار Hangfire.PostgreSql | — | 1.21.1 | 01B-POSTGRESQL-MIGRATION |
+
 
 ### تفصيل الـ Endpoints (بعد التصحيح)
 
@@ -414,6 +421,9 @@
 | **28** | **`ClinicProgramReferral` ≠ `PSPInvitation`** | 05 §1.5.3 R7 |
 | **29** | **`Ledger` موجود كـ API لكن غير مفعّل — يحتاج ربط بـ `SupplyOrderService`** | 23 §0.6, GAP-01 |
 | **30** | **كل `Endpoint` يجب أن يكون موثقاً في `09-API-GUIDE` (Input/Output/Auth)** | 09 (محدث) |
+| 31 | قاعدة البيانات: PostgreSQL 18.7 (Npgsql 10.x) — لا SQL Server | 01B-POSTGRESQL-MIGRATION |
+| 32 | Hangfire: تخزين PostgreSQL (Hangfire.PostgreSql) بدلاً من SQL Server | 01B-POSTGRESQL-MIGRATION |
+| 33 | DateTime: تمكين Npgsql.EnableLegacyTimestampBehavior مؤقتاً للتوافق مع الكود القديم | 01B-POSTGRESQL-MIGRATION |
 
 ---
 
@@ -451,7 +461,9 @@
 | 9 | Dashboard (MAUI) | تطابق PWA |
 | **10** | **Commerce B2B** | تحسينات (S11, S14) |
 | **11** | **Clinic Integration UI** | S10 |
+في Modules مستقرة: Database Layer (PostgreSQL) — الوثيقة 01B-POSTGRESQL-MIGRATION.
 
+في Modules قابلة للتعديل: BackupService (يحتاج إعادة كتابة لـ PostgreSQL) — 01B-POSTGRESQL-MIGRATION §6.
 ### 🔴 Modules غير مستقرة (قيد إعادة الهيكلة)
 
 | # | Module | السبب |
@@ -513,6 +525,7 @@
 | 2.3 | 4 نوفمبر 2026 | تحديث Modules Snapshot + Dark Areas (12-15) + خريطة الجلسات (#135-136) + قواعد AI (15-16) |
 | 2.4 | 12 نوفمبر 2026 | إضافة "الجزء العاشر-ج: نموذج تقدير السرعة (v2.0)" |
 | **3.0** | **25 نوفمبر 2026** | **إعادة كتابة كاملة (Realigned Edition) وفق Sprint Plan v8.0: تحديث الإصدارات؛ تحديث `Api.Web` (`~290` → `~337` Endpoint، `~35` → `45+` Controller)؛ تحديث `Shared.UI` (68 → ~70)؛ إضافة Modules جديدة (B2C, ClinicReferral, Prescription, Commerce)؛ تحديث Dark Areas (16-20)؛ تحديث خريطة الجلسات (#137-153)؛ تحديث Sprint Plan (S01-S15)؛ إضافة Gaps Register؛ تحديث القرارات المعمارية (26-30)؛ تحديث Stable vs Unstable؛ إضافة قاعدتين جديدتين (17-18)؛ تحديث إحصائيات المشروع (بعد التصحيح).** |
+| 3.1 | 22 ديسمبر 2026 | إضافة 01B-POSTGRESQL-MIGRATION + تحديث البنية (PostgreSQL) + خريطة الجلسات (#154-155) + القرارات (31-33) + الإحصائيات |
 
 ---
 
