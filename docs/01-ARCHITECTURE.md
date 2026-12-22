@@ -1,7 +1,7 @@
 # 01 — ARCHITECTURE (الهيكل المعماري الشامل + Program.cs)
 
-الإصدار: 2.2 (Unified Edition — Gap-Aware) 
-آخر تحديث: 24 نوفمبر 2026 
+الإصدار: 2.3 (Unified Edition — Gap-Aware) 
+آخر تحديث: 22 ديسمبر 2026 
 الحالة: ✅ محدّث — يدمج 00 + 01 + 24 + توحيد CaseID 
 الجمهور: فريق التطوير + AI Assistants 
 المرجع الإلزامي: يُقرأ قبل أي تطوير جديد
@@ -112,6 +112,9 @@ graph TD
   - 19 Handler لنظام النقاط في `UseCases/PSP/Points/`.
   - `PSPEnrollmentService` في `Services/PSP/` (يستخدم `IGenericService<T>`).
 - **قاعدة ذهبية**: يُسمح لها بالاعتماد على `Application` و`Domain` فقط، ولا يُستدعى مباشرة من قبل التطبيقات العميلة (Web, PWA, Mobile).
+- - **قاعدة البيانات:** PostgreSQL 18.7 على الخادم (161.97.105.83) — راجع `01B-POSTGRESQL-MIGRATION.md`.
+- **Npgsql:** 10.x (متوافق مع EF Core 10).
+- **Hangfire:** تخزين PostgreSQL عبر `Hangfire.PostgreSql 1.21.1`.
 
 ### 2.4 `RubikCare.Api.Web` — بوابة النظام الموحدة 🚪
 
@@ -422,12 +425,12 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 // التسجيل القديم (للصفحات القديمة فقط)
 builder.Services.AddDbContext<BusinessDbContext>(options =>
-    options.UseSqlServer(connectionString),
+   options.UseNpgsql(connectionString, o => o.SetPostgresVersion(18, 7)),
     ServiceLifetime.Scoped);
 
 // التسجيل الحديث والصحيح (للصفحات الجديدة)
 builder.Services.AddDbContextFactory<BusinessDbContext>(options =>
-    options.UseSqlServer(connectionString),
+   options.UseNpgsql(connectionString, o => o.SetPostgresVersion(18, 7)),
     ServiceLifetime.Scoped); // ⭐ هذا ما كان ناقصاً ويسبب أخطاء
 ```
 
@@ -450,6 +453,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 builder.Services.AddScoped<IGenericService<UserProfile>, GenericService<UserProfile>>();
 builder.Services.AddScoped<IUserRoleService, UserRoleService>();
 ```
+**ملاحظة**
+- **قاعدة مهمة:** يجب إضافة `AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);` في بداية `Program.cs` (قبل أي عملية على Npgsql) لتجنب أخطاء `DateTime Kind=Unspecified`.
+- **قاعدة مهمة:** Hangfire يستخدم `UsePostgreSqlStorage` (من `Hangfire.PostgreSql`) بدلاً من `UseSqlServerStorage`.
 
 ### 5.6 منطقة خدمات النظام الإضافية
 
@@ -1390,7 +1396,12 @@ var result = await SyncUseCase.ExecuteAsync(123);
 ### 15.1 المبدأ الأساسي
 
 **"Code-First إلزامي. لا تعديل يدوي على Migration files."**
+- **قاعدة جديدة:** لا تُستخدم `GETUTCDATE()`/`GETDATE()` في `HasDefaultValueSql` — استخدم `now()`.
+- **قاعدة جديدة:** لا تُستخدم `[Column(TypeName = "nvarchar(...)")]` — استخدم `[MaxLength(...)]` فقط.
+- **قاعدة جديدة:** الفهارس المفلترة: استخدم `\"ColumnName\"` (علامات تنصيص مزدوجة) بدلاً من `[ColumnName]`.
+- **قاعدة جديدة:** Boolean = 1/0 غير مدعوم — استخدم `= true`/`= false`.
 
+  
 ### 15.2 القاعدة الصارمة
 
 **"قبل أي `Add-Migration` — تأكد أن Snapshot = DB."**
@@ -1451,6 +1462,7 @@ var result = await SyncUseCase.ExecuteAsync(123);
 | 2.0 | 16 أكتوبر 2026 | `01-ARCHITECTURE v2.0` — دمج 00 + 01 + 24 — مع الحفاظ على كل التفاصيل + إضافة Reusable Services + EF Core ملاحظات |
 | 2.1 | 4 نوفمبر 2026 | تحديث صياغة `Shared.UI` (Page Components). إضافة § 3.4 (قيود `BlazorWebView` في MAUI). إضافة § 7.3 (متى تستخدم `Shared.UI` في MAUI). إضافة تحذيرات 9-11. |
 | **2.2** | **24 نوفمبر 2026** | **توحيد `CaseID` (حذف `PatientProfileID` كاسم حقل، مع توضيح أن قيمته `PatientProfileID` في `PointsContext`)؛ إضافة R7 (`PSPParticipation` = منظمة)؛ إضافة إشارات متقاطعة إلى `05-PSP` في §2.1، §2.2؛ إضافة `ClinicProgramReferralController`, `PrescriptionController`, `DoctorNoteController` في §2.4؛ إضافة المكونات الجديدة في §2.8 مع حالتها (موجود/غير موجود/غير مؤكد)؛ إضافة IC-10 (`ReferralUsed`) وIC-11 (`PrescriptionCreated`) في §6ب؛ إضافة تحذيرات 12-14 في §12؛ تحديث §13.3 (فئة Clinic) بـ 12 مكوناً؛ تحديث §13.4 (الجسور الجديدة)؛ تصحيح §13.6.4 (38 endpoint، 6 Controllers)؛ إضافة §13.6.5 (5 منفذة + 2 مؤجلة).** |
+| 2.3 | 22 ديسمبر 2026 | إضافة PostgreSQL (Npgsql 10.x + PostgreSQL 18.7) + تحديث Program.cs (UseNpgsql، LegacyTimestampBehavior) + Hangfire (PostgreSql) + ملاحظات EF Core للتوافق |
 
 ---
 
